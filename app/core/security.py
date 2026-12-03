@@ -280,10 +280,12 @@ def onboard(payload: OnboardRequest, request: Request):
     if not clean_biz:
         raise HTTPException(400, "Business name is required.")
 
-    try:
-        clean_phone = normalize_phone(payload.phone_number)
-    except ValueError as e:
-        raise HTTPException(400, str(e))
+    clean_phone = None
+    if payload.phone_number and payload.phone_number.strip():
+        try:
+            clean_phone = normalize_phone(payload.phone_number)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
 
     merchant_id = request.session.get("merchant_id")
     picture = request.session.get("picture", "")
@@ -309,12 +311,13 @@ def onboard(payload: OnboardRequest, request: Request):
         try:
             with psycopg.connect(db.dsn, connect_timeout=5) as conn:
                 # 1. Check if phone is already registered with another email
-                conflict = conn.execute(
-                    "SELECT id, owner_email FROM merchants WHERE phone_e164 = %s AND (owner_email IS NULL OR owner_email != %s) LIMIT 1",
-                    (clean_phone, user_email)
-                ).fetchone()
-                if conflict:
-                    raise HTTPException(400, "This mobile number is already registered to another merchant account.")
+                if clean_phone:
+                    conflict = conn.execute(
+                        "SELECT id, owner_email FROM merchants WHERE phone_e164 = %s AND (owner_email IS NULL OR owner_email != %s) LIMIT 1",
+                        (clean_phone, user_email)
+                    ).fetchone()
+                    if conflict:
+                        raise HTTPException(400, "This mobile number is already registered to another merchant account.")
 
                 # 2. Check if a merchant record exists for this email
                 existing = conn.execute(
