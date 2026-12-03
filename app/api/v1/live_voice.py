@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 
 from app.core.security import SessionIdentity, dashboard_identity
 from app.schemas.transaction import LineItem, PaymentRecord, PaymentStatus, TransactionCandidate, TransactionType
-from app.services.msme_validator import validate_candidate
+from app.services.validator import BusinessValidator
 from config import settings
 
 router = APIRouter(prefix="/voice", tags=["Live Voice"])
@@ -132,7 +132,7 @@ def _build_candidate_from_proposal(args: dict[str, Any], raw_text: str = "", lan
         payment_status=p_status,
         raw_transcript=raw_text,
     )
-    return validate_candidate(candidate)
+    return BusinessValidator.validate_candidate(candidate)
 
 
 def _quick_parse_text_turn(text: str, language: str = "en") -> TransactionCandidate:
