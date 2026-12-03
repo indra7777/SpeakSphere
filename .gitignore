@@ -59,3 +59,8 @@ dashboard/.env.local
 .coverage
 htmlcov/
 
+# Local AI/UI setup
+AGENTS.md
+.agents/skills/ui-sdk/
+skills-lock.json
+

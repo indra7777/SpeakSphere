@@ -93,6 +93,9 @@ class OnboardRequest(BaseModel):
     name: str
     phone_number: str | None = None
     business_name: str
+    shop_category: str = ""
+    city: str = ""
+    gstin: str = ""
     preferred_language: str = "en"
     script_preference: str = "Latin"
 
@@ -152,6 +155,9 @@ def google_login(payload: GoogleLoginRequest, request: Request):
     merchant_id = None
     business_name = None
     phone_number = None
+    shop_category = ""
+    city = ""
+    gstin = ""
     needs_onboarding = False
 
     DEMO_MERCHANT_ID = "00000000-0000-0000-0000-000000000001"
@@ -196,8 +202,6 @@ def google_login(payload: GoogleLoginRequest, request: Request):
                 tax_data = row[3] if row and isinstance(row[3], dict) else {}
                 if not picture and tax_data.get("picture"):
                     picture = tax_data["picture"]
-                updated_tax = {**tax_data, "picture": picture, "onboarded": True} if picture else {**tax_data, "onboarded": True}
-                tax_json = json.dumps(updated_tax)
 
                 if row:
                     merchant_id = str(row[0])
@@ -205,6 +209,12 @@ def google_login(payload: GoogleLoginRequest, request: Request):
                     phone_number = str(row[2]) if row[2] else None
                     preferred_language = row[4] or preferred_language
                     script_preference = row[5] or script_preference
+                    shop_category = str(tax_data.get("shop_category") or "")
+                    city = str(tax_data.get("city") or "")
+                    gstin = str(tax_data.get("gstin") or "")
+                    needs_onboarding = (not bool(tax_data.get("onboarded"))) or (not bool(phone_number))
+                    updated_tax = {**tax_data, "picture": picture} if picture else dict(tax_data)
+                    tax_json = json.dumps(updated_tax)
                     conn.execute("SELECT set_config('app.merchant_id', %s, true)", (merchant_id,))
                     conn.execute(
                         "UPDATE merchants SET google_sub = COALESCE(google_sub, %s), owner_email = COALESCE(owner_email, %s), "
@@ -213,9 +223,12 @@ def google_login(payload: GoogleLoginRequest, request: Request):
                     )
                     conn.commit()
                 else:
-                    # 1-Tap Google Sign-In: auto-provision merchant immediately with zero-friction blank start
+                    # First-time Google Sign-Up: provision tenant row and require MSME shop onboarding
                     merchant_id = str(uuid4())
                     business_name = f"{name}'s Shop"
+                    needs_onboarding = True
+                    updated_tax = {"picture": picture, "onboarded": False} if picture else {"onboarded": False}
+                    tax_json = json.dumps(updated_tax)
                     conn.execute("SELECT set_config('app.merchant_id', %s, true)", (merchant_id,))
                     conn.execute(
                         """INSERT INTO merchants
@@ -247,6 +260,9 @@ def google_login(payload: GoogleLoginRequest, request: Request):
         phone_number=phone_number or "",
         preferred_language=preferred_language,
         script_preference=script_preference,
+        shop_category=shop_category,
+        city=city,
+        gstin=gstin,
         is_demo_sandbox=False,
         needs_onboarding=needs_onboarding,
         csrf_token=csrf_token
@@ -262,6 +278,9 @@ def google_login(payload: GoogleLoginRequest, request: Request):
         "phone_number": phone_number or "",
         "preferred_language": preferred_language,
         "script_preference": script_preference,
+        "shop_category": shop_category,
+        "city": city,
+        "gstin": gstin,
         "is_demo_sandbox": False,
         "needs_onboarding": needs_onboarding
     }
@@ -283,6 +302,11 @@ def onboard(payload: OnboardRequest, request: Request):
     clean_biz = (payload.business_name or "").strip()
     if not clean_biz:
         raise HTTPException(400, "Business name is required.")
+    clean_category = (payload.shop_category or "").strip()
+    clean_city = (payload.city or "").strip()
+    clean_gstin = (payload.gstin or "").strip().upper()
+    pref_lang = (payload.preferred_language or request.session.get("preferred_language") or "en").strip() or "en"
+    pref_script = (payload.script_preference or request.session.get("script_preference") or "Latin").strip() or "Latin"
 
     clean_phone = None
     if payload.phone_number and payload.phone_number.strip():
@@ -334,6 +358,9 @@ def onboard(payload: OnboardRequest, request: Request):
 
                 tax_data = existing[1] if existing and isinstance(existing[1], dict) else {}
                 tax_data["picture"] = picture or tax_data.get("picture", "")
+                tax_data["shop_category"] = clean_category
+                tax_data["city"] = clean_city
+                tax_data["gstin"] = clean_gstin
                 tax_data["onboarded"] = True
                 tax_json = json.dumps(tax_data)
 
@@ -341,16 +368,17 @@ def onboard(payload: OnboardRequest, request: Request):
                     merchant_id = str(existing[0])
                     conn.execute(
                         """UPDATE merchants
-                           SET business_name = %s, owner_name = %s, phone_e164 = %s, tax_address = %s
+                           SET business_name = %s, owner_name = %s, phone_e164 = %s,
+                               preferred_language = %s, script_preference = %s, tax_address = %s
                            WHERE id = %s""",
-                        (clean_biz, clean_name, clean_phone, tax_json, merchant_id)
+                        (clean_biz, clean_name, clean_phone, pref_lang, pref_script, tax_json, merchant_id)
                     )
                 else:
                     new_id = merchant_id if (merchant_id and len(merchant_id) == 36) else str(uuid4())
                     conn.execute(
-                        """INSERT INTO merchants (id, phone_e164, is_approved, business_name, owner_name, owner_email, tax_address)
-                           VALUES (%s, %s, true, %s, %s, %s, %s)""",
-                        (new_id, clean_phone, clean_biz, clean_name, user_email, tax_json)
+                        """INSERT INTO merchants (id, phone_e164, is_approved, business_name, owner_name, owner_email, preferred_language, script_preference, tax_address)
+                           VALUES (%s, %s, true, %s, %s, %s, %s, %s, %s)""",
+                        (new_id, clean_phone, clean_biz, clean_name, user_email, pref_lang, pref_script, tax_json)
                     )
                     merchant_id = new_id
                 conn.commit()
@@ -369,6 +397,11 @@ def onboard(payload: OnboardRequest, request: Request):
         user_name=clean_name,
         business_name=clean_biz,
         phone_number=clean_phone,
+        shop_category=clean_category,
+        city=clean_city,
+        gstin=clean_gstin,
+        preferred_language=pref_lang,
+        script_preference=pref_script,
         needs_onboarding=False
     )
 
@@ -379,6 +412,11 @@ def onboard(payload: OnboardRequest, request: Request):
         "email": user_email,
         "business_name": clean_biz,
         "phone_number": clean_phone,
+        "shop_category": clean_category,
+        "city": clean_city,
+        "gstin": clean_gstin,
+        "preferred_language": pref_lang,
+        "script_preference": pref_script,
         "picture": picture,
         "needs_onboarding": False,
         "csrf_token": request.session.get("csrf_token")
@@ -495,6 +533,9 @@ def session(request: Request):
         "phone_number": request.session.get("phone_number") or "",
         "preferred_language": request.session.get("preferred_language") or "en",
         "script_preference": request.session.get("script_preference") or "Latin",
+        "shop_category": request.session.get("shop_category") or "",
+        "city": request.session.get("city") or "",
+        "gstin": request.session.get("gstin") or "",
         "is_demo_sandbox": bool(request.session.get("is_demo_sandbox", False)),
         "needs_onboarding": bool(request.session.get("needs_onboarding", False))
     }

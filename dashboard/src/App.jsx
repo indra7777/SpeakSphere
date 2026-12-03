@@ -24,6 +24,7 @@ import {
 import Header from './components/layout/Header';
 import Footer from './components/layout/Footer';
 import AlertBanner from './components/common/AlertBanner';
+import LandingView from './components/auth/LandingView';
 import LoginView from './components/auth/LoginView';
 import OnboardingModal from './components/auth/OnboardingModal';
 
@@ -39,6 +40,9 @@ export default function App() {
   const [loginError, setLoginError] = useState('');
   const [googleClientId, setGoogleClientId] = useState('');
   const [showProfileModal, setShowProfileModal] = useState(false);
+  const [authView, setAuthView] = useState(() =>
+    typeof window !== 'undefined' && window.location.hash === '#signin' ? 'signin' : 'landing'
+  );
   const [selectedLanguage, setSelectedLanguage] = useState({ code: 'en', script: 'Latin' });
 
   const [activeTab, setActiveTab] = useState('live');
@@ -105,7 +109,7 @@ export default function App() {
 
   // Google Sign-In button injection
   useEffect(() => {
-    if (session || !googleClientId) return;
+    if (session || !googleClientId || authView !== 'signin') return;
     const interval = setInterval(() => {
       if (window.google?.accounts?.id) {
         clearInterval(interval);
@@ -127,7 +131,7 @@ export default function App() {
       }
     }, 200);
     return () => clearInterval(interval);
-  }, [session, googleClientId]);
+  }, [session, googleClientId, authView]);
 
   // Demo Login handler
   const handleDemoLogin = async (event) => {
@@ -265,8 +269,16 @@ export default function App() {
     }
   };
 
-  // If not logged in, render Login view
+  // If not logged in, render Landing or Sign-In view
   if (!session) {
+    if (authView === 'landing') {
+      return (
+        <LandingView
+          onGoToSignIn={() => setAuthView('signin')}
+          onDemoSandbox={handleDemoSandbox}
+        />
+      );
+    }
     return (
       <LoginView
         googleClientId={googleClientId}
@@ -275,6 +287,7 @@ export default function App() {
         onGoogleLogin={handleGoogleLogin}
         onDemoSandbox={handleDemoSandbox}
         onDemoLogin={handleDemoLogin}
+        onBackToLanding={() => setAuthView('landing')}
         loginError={loginError}
       />
     );

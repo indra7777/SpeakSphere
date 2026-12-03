@@ -68,11 +68,29 @@ export async function loginWithDemo(username, password) {
   return data;
 }
 
-export async function onboardUser({ name, phone_number, business_name }) {
+export async function onboardUser({
+  name,
+  phone_number,
+  business_name,
+  shop_category = '',
+  city = '',
+  gstin = '',
+  preferred_language = 'en',
+  script_preference = 'Latin',
+}) {
   const res = await apiFetch('/api/v1/auth/onboard', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name, phone_number, business_name }),
+    body: JSON.stringify({
+      name,
+      phone_number,
+      business_name,
+      shop_category,
+      city,
+      gstin,
+      preferred_language,
+      script_preference,
+    }),
   });
   const data = await res.json();
   if (!res.ok) {

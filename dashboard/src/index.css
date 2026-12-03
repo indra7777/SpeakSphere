@@ -1,3 +1,5 @@
+@import "@ui-sdk/core/layer.css";
+@import "@ui-sdk/core/web.css" layer(components);
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
