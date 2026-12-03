@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { FileText, RefreshCw, Upload, CheckCircle2, AlertTriangle, Package, ChevronDown, ChevronUp, ArrowRight } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { FileText, RefreshCw, Upload, CheckCircle2, AlertTriangle, Package, ChevronDown, ChevronUp, ArrowRight, FileAudio, X } from 'lucide-react';
 import { extractTransaction } from '../../api/dashboardApi';
 import Badge from '../../components/common/Badge';
 import { useLanguagePreference } from '../../utils/i18n';
@@ -13,9 +13,71 @@ export default function ExtractorTab({
   const { t } = useLanguagePreference(session?.preferred_language);
   const [demoText, setDemoText] = useState('');
   const [audioFile, setAudioFile] = useState(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [fileError, setFileError] = useState('');
+  const fileInputRef = useRef(null);
   const [demoLoading, setDemoLoading] = useState(false);
   const [demoResult, setDemoResult] = useState(null);
   const [showRawJson, setShowRawJson] = useState(false);
+
+  const isAudioFile = (file) => {
+    if (!file) return false;
+    if (file.type && file.type.startsWith('audio/')) return true;
+    return /\.(mp3|wav|m4a|ogg|webm|aac|flac|opus)$/i.test(file.name || '');
+  };
+
+  const handleSelectAudio = (file) => {
+    setFileError('');
+    if (!file) {
+      setAudioFile(null);
+      return;
+    }
+    if (!isAudioFile(file)) {
+      setFileError(t('dropAudioInvalid'));
+      return;
+    }
+    setAudioFile(file);
+  };
+
+  const handleClearAudio = (e) => {
+    e.stopPropagation();
+    setAudioFile(null);
+    setFileError('');
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!isDragging) setIsDragging(true);
+  };
+
+  const handleDragLeave = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!e.currentTarget.contains(e.relatedTarget)) {
+      setIsDragging(false);
+    }
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    const droppedFile = e.dataTransfer?.files?.[0];
+    if (droppedFile) {
+      handleSelectAudio(droppedFile);
+    }
+  };
+
+  const formatFileSize = (bytes) => {
+    if (!bytes && bytes !== 0) return '';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  };
 
   const handleDemoExtract = async (e) => {
     e.preventDefault();
@@ -54,23 +116,103 @@ export default function ExtractorTab({
         </div>
 
         <form onSubmit={handleDemoExtract} className="space-y-4">
-          {/* Audio File Input */}
+          {/* Audio File Input (Drag & Drop + Choose File) */}
           <div>
             <label
               htmlFor="extractor-audio"
               className="text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1.5 flex items-center gap-1.5"
             >
               <Upload className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
-              Voice Note Upload Karein (Optional):
+              <span>{t('dropAudioLabel')}</span>
             </label>
             <input
+              ref={fileInputRef}
               id="extractor-audio"
               name="audio_file"
               type="file"
               accept="audio/*"
-              onChange={(e) => setAudioFile(e.target.files ? e.target.files[0] : null)}
-              className="block w-full text-sm text-slate-600 dark:text-slate-400 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-500/15 file:text-emerald-700 dark:file:text-emerald-400 hover:file:bg-emerald-500/25 cursor-pointer"
+              onChange={(e) => handleSelectAudio(e.target.files ? e.target.files[0] : null)}
+              className="sr-only"
             />
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={() => fileInputRef.current?.click()}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  fileInputRef.current?.click();
+                }
+              }}
+              onDragEnter={handleDragOver}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+              aria-label={t('dropAudioLabel')}
+              className={`rounded-xl border-2 border-dashed p-4 sm:p-5 text-center transition cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-500/40 ${
+                isDragging
+                  ? 'border-emerald-500 bg-emerald-500/10 dark:bg-emerald-500/15'
+                  : audioFile
+                    ? 'border-emerald-500/50 bg-emerald-50/70 dark:bg-emerald-500/5 hover:border-emerald-500'
+                    : 'border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950/50 hover:border-emerald-500/60 hover:bg-slate-100/70 dark:hover:bg-slate-900/70'
+              }`}
+            >
+              {audioFile ? (
+                <div className="flex items-center justify-between gap-3 text-left">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                      <FileAudio className="w-5 h-5" aria-hidden="true" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
+                        {audioFile.name}
+                      </p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        {formatFileSize(audioFile.size)}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleClearAudio}
+                    aria-label="Remove selected audio file"
+                    className="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 hover:bg-rose-500/10 transition shrink-0"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              ) : (
+                <div className="flex flex-col items-center gap-1.5">
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center transition ${
+                    isDragging
+                      ? 'bg-emerald-500 text-slate-950'
+                      : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
+                  }`}>
+                    <Upload className="w-5 h-5" aria-hidden="true" />
+                  </div>
+                  <p className="text-sm text-slate-700 dark:text-slate-300 font-medium">
+                    {isDragging ? (
+                      <span className="text-emerald-700 dark:text-emerald-400 font-semibold">{t('dropAudioActive')}</span>
+                    ) : (
+                      <>
+                        {t('dropAudioHint')}{' '}
+                        <span className="text-emerald-700 dark:text-emerald-400 font-semibold underline underline-offset-2">
+                          {t('dropAudioBrowse')}
+                        </span>
+                      </>
+                    )}
+                  </p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {t('dropAudioFormats')}
+                  </p>
+                </div>
+              )}
+            </div>
+            {fileError && (
+              <p className="mt-1.5 text-xs text-rose-600 dark:text-rose-400 font-medium">
+                {fileError}
+              </p>
+            )}
           </div>
 
           {/* Vernacular Raw Text Input */}
