@@ -171,6 +171,7 @@ def google_login(payload: GoogleLoginRequest, request: Request):
             with psycopg.connect(db.dsn, connect_timeout=5) as conn:
                 row = None
                 if google_sub:
+                    conn.execute("SELECT set_config('app.google_sub_lookup', %s, true)", (google_sub,))
                     row = conn.execute(
                         "SELECT id, business_name, phone_e164, tax_address, preferred_language, script_preference "
                         "FROM merchants WHERE google_sub = %s LIMIT 1",
@@ -184,6 +185,7 @@ def google_login(payload: GoogleLoginRequest, request: Request):
                     ).fetchone()
 
                 if row and str(row[0]) == DEMO_MERCHANT_ID:
+                    conn.execute("SELECT set_config('app.merchant_id', %s, true)", (DEMO_MERCHANT_ID,))
                     conn.execute(
                         "UPDATE merchants SET owner_email = NULL, google_sub = NULL, owner_name = 'Demo Merchant' WHERE id = %s",
                         (DEMO_MERCHANT_ID,)
@@ -203,6 +205,7 @@ def google_login(payload: GoogleLoginRequest, request: Request):
                     phone_number = str(row[2]) if row[2] else None
                     preferred_language = row[4] or preferred_language
                     script_preference = row[5] or script_preference
+                    conn.execute("SELECT set_config('app.merchant_id', %s, true)", (merchant_id,))
                     conn.execute(
                         "UPDATE merchants SET google_sub = COALESCE(google_sub, %s), owner_email = COALESCE(owner_email, %s), "
                         "owner_name = %s, tax_address = %s WHERE id = %s",
@@ -213,6 +216,7 @@ def google_login(payload: GoogleLoginRequest, request: Request):
                     # 1-Tap Google Sign-In: auto-provision merchant immediately with zero-friction blank start
                     merchant_id = str(uuid4())
                     business_name = f"{name}'s Shop"
+                    conn.execute("SELECT set_config('app.merchant_id', %s, true)", (merchant_id,))
                     conn.execute(
                         """INSERT INTO merchants
                         (id, google_sub, is_approved, business_name, owner_name, owner_email,
@@ -310,8 +314,11 @@ def onboard(payload: OnboardRequest, request: Request):
         db = PostgresDatabase()
         try:
             with psycopg.connect(db.dsn, connect_timeout=5) as conn:
+                if merchant_id:
+                    conn.execute("SELECT set_config('app.merchant_id', %s, true)", (merchant_id,))
                 # 1. Check if phone is already registered with another email
                 if clean_phone:
+                    conn.execute("SELECT set_config('app.phone_lookup', %s, true)", (clean_phone,))
                     conflict = conn.execute(
                         "SELECT id, owner_email FROM merchants WHERE phone_e164 = %s AND (owner_email IS NULL OR owner_email != %s) LIMIT 1",
                         (clean_phone, user_email)
