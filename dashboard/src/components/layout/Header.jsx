@@ -1,7 +1,19 @@
 import React from 'react';
-import { Building2, Phone, RefreshCw, Settings, Zap } from 'lucide-react';
+import {
+  Building2,
+  Phone,
+  RefreshCw,
+  Settings,
+  LayoutDashboard,
+  Mic,
+  ScanText,
+  ClipboardCheck,
+  BookOpenText,
+  Boxes,
+} from 'lucide-react';
 import { Button } from '@ui-sdk/react/button';
 import { useLanguagePreference } from '../../utils/i18n';
+import SpeakSphereLogo from '../common/SpeakSphereLogo';
 
 export default function Header({
   session,
@@ -15,12 +27,12 @@ export default function Header({
 }) {
   const { t } = useLanguagePreference(session?.preferred_language);
   const tabs = [
-    { id: 'overview', label: t('tabOverview') },
-    { id: 'live', label: t('tabLive') },
-    { id: 'demo', label: t('tabDemo') },
-    { id: 'candidates', label: t('tabCandidates') },
-    { id: 'transactions', label: t('tabTransactions') },
-    { id: 'inventory', label: t('tabInventory') },
+    { id: 'overview', label: t('tabOverview'), icon: LayoutDashboard },
+    { id: 'live', label: t('tabLive'), icon: Mic },
+    { id: 'demo', label: t('tabDemo'), icon: ScanText },
+    { id: 'candidates', label: t('tabCandidates'), icon: ClipboardCheck },
+    { id: 'transactions', label: t('tabTransactions'), icon: BookOpenText },
+    { id: 'inventory', label: t('tabInventory'), icon: Boxes },
   ];
 
   return (
@@ -29,9 +41,7 @@ export default function Header({
       <div className="flex items-center justify-between gap-3 sm:gap-4 flex-wrap">
         {/* Brand identity */}
         <div className="flex items-center gap-3 min-w-0">
-          <div className="h-10 w-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center font-bold text-slate-950 shadow-md shadow-emerald-500/20 shrink-0">
-            <Zap className="w-5 h-5" aria-hidden="true" />
-          </div>
+          <SpeakSphereLogo className="h-10 w-10 shadow-md shadow-emerald-500/20 shrink-0" />
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h1 className="font-bold text-base sm:text-lg md:text-xl text-slate-900 dark:text-white tracking-tight truncate">
@@ -132,21 +142,25 @@ export default function Header({
       {/* Second Row: Mobile-Responsive Tab Switcher */}
       <nav aria-label="Dukaan Modules" className="mt-3 pt-2.5 border-t border-slate-200/80 dark:border-slate-800/60 overflow-x-auto no-scrollbar">
         <div className="flex items-center gap-1.5 min-w-max">
-          {tabs.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              aria-current={activeTab === tab.id ? 'page' : undefined}
-              className={`px-3.5 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap cursor-pointer ${
-                activeTab === tab.id
-                  ? 'bg-emerald-500 text-slate-950 font-bold shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                aria-current={activeTab === tab.id ? 'page' : undefined}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap cursor-pointer ${
+                  activeTab === tab.id
+                    ? 'bg-emerald-500 text-slate-950 font-bold shadow-sm'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
         </div>
       </nav>
     </header>

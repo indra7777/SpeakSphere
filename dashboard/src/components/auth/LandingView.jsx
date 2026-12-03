@@ -26,6 +26,7 @@ import {
   AccordionTrigger,
 } from '@ui-sdk/react/accordion';
 import { useLanguagePreference } from '../../utils/i18n';
+import SpeakSphereLogo from '../common/SpeakSphereLogo';
 
 const WORKSPACE_SCENARIOS = [
   {
@@ -196,9 +197,7 @@ export default function LandingView({ onGoToSignIn, onDemoSandbox, onOpenSetting
       <header className="sticky top-0 z-40 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/90 dark:bg-slate-950/85 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <a href="#top" className="flex items-center gap-2.5 group focus:outline-none">
-            <span className="h-9 w-9 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center font-bold text-slate-950 text-lg shadow-lg shadow-emerald-500/20">
-              <Zap className="w-5 h-5" aria-hidden="true" />
-            </span>
+            <SpeakSphereLogo className="h-9 w-9 shadow-lg shadow-emerald-500/20" />
             <div className="flex flex-col">
               <span className="font-bold tracking-tight text-slate-900 dark:text-white text-base leading-none">
                 SpeakSphere

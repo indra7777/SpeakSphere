@@ -20,6 +20,7 @@ import {
 } from '@ui-sdk/react/password-input';
 
 import { APP_LANGUAGES, useLanguagePreference } from '../../utils/i18n';
+import SpeakSphereLogo from '../common/SpeakSphereLogo';
 
 function speakGreeting(langObj) {
   try {
@@ -86,9 +87,7 @@ export default function LoginView({
               </Button>
             )}
             <div className="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
-              <span className="h-7 w-7 rounded-lg bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center text-slate-950">
-                <Zap className="w-4 h-4" aria-hidden="true" />
-              </span>
+              <SpeakSphereLogo className="h-7 w-7" />
               <span>SpeakSphere Munimji</span>
             </div>
           </div>
@@ -154,8 +153,8 @@ export default function LoginView({
             <div className="p-6 sm:p-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl dark:shadow-2xl space-y-6 text-center">
               {/* Mobile Brand Header */}
               <div className="space-y-1.5">
-                <div className="mx-auto h-11 w-11 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center font-bold text-slate-950 shadow-lg shadow-emerald-500/20 lg:hidden">
-                  <Zap className="w-5 h-5" aria-hidden="true" />
+                <div className="lg:hidden flex justify-center">
+                  <SpeakSphereLogo className="h-11 w-11 shadow-lg shadow-emerald-500/20" />
                 </div>
                 <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
                   {t('signInTitle')}

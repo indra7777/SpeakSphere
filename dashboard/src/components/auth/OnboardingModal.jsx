@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@ui-sdk/react/button';
 import { setStoredLanguage } from '../../utils/i18n';
+import SpeakSphereLogo from '../common/SpeakSphereLogo';
 
 const SHOP_CATEGORIES = [
   'Kirana & Grocery',
@@ -118,9 +119,7 @@ export default function OnboardingModal({ session, onComplete, onCancel }) {
               referrerPolicy="no-referrer"
             />
           ) : (
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center font-bold text-slate-950 shadow-lg shadow-emerald-500/20 shrink-0">
-              <Zap className="w-6 h-6" aria-hidden="true" />
-            </div>
+            <SpeakSphereLogo className="w-12 h-12 shadow-lg shadow-emerald-500/20 shrink-0" />
           )}
           <div className="flex-1 min-w-0">
             <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
