@@ -58,6 +58,34 @@ DATABASE_BACKEND=firestore \
 
 An emulator-dependent skip means that integration check did not run.
 
+## Multimodal extractor dataset
+
+Run the local dataset regression suite from the repository root:
+
+```bash
+.venv/bin/python -m pytest tests/test_multimodal_extractor_dataset.py -q
+```
+
+The checked-in synthetic fixtures cover English, Hinglish, Hindi, and Telugu text, WAV voice notes, receipt/challan images, an invoice PDF, partial payments, clarification, stock, queries, and greetings. These tests stub Gemini: they verify fixture integrity, MIME/media handoff, and deterministic validation without making network calls or posting ledger entries. They do not measure live model extraction accuracy.
+
+The fixture generator is `scripts/generate_extractor_dataset.py`; its WAV synthesis uses macOS `say` and `afconvert`.
+
+To evaluate actual extraction against Gemini, configure `GEMINI_API_KEY` and run:
+
+```bash
+.venv/bin/python -m scripts.run_extractor_dataset_live
+```
+
+This makes one or more live model calls per scenario, reports mismatches, and does not stage candidates or write to the ledger. It is intended for synthetic fixtures only.
+
+To exercise the local website's authenticated extraction endpoints as well, configure the local dashboard demo login and run:
+
+```bash
+.venv/bin/python -m scripts.run_extractor_website_smoke
+```
+
+The website smoke test submits the same synthetic fixtures to `/api/v1/extract/text` and `/api/v1/extract/media`, with staging disabled, and checks that no candidates are staged.
+
 ## Database transfer test
 
 The isolated PostgreSQL test database must be running. With Java and Firebase CLI available:

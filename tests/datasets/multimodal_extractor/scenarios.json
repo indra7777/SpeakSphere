@@ -1,0 +1,197 @@
+{
+  "scenarios": [
+    {
+      "id": "text_hinglish_split_sale",
+      "modality": "text",
+      "language": "Hinglish",
+      "description": "Hinglish sale with cash + udhaar split payment",
+      "raw_text": "Ramesh ko 20 Cotton Shirts 500 ke hisaab se becha. 6000 cash diya, 4000 udhaar.",
+      "expected": {
+        "transaction_type": "sale",
+        "validation_status": "ACCEPTED",
+        "total_amount": 10000.0,
+        "payment_status": "partial",
+        "should_stage": true
+      }
+    },
+    {
+      "id": "text_hindi_purchase_stock",
+      "modality": "text",
+      "language": "Hindi",
+      "description": "Hindi purchase from supplier paid via UPI",
+      "raw_text": "गुप्ता ट्रेडर्स से 50 किलो बासमती चावल 80 रुपये प्रति किलो के रेट से खरीदा, 4000 UPI से दिया।",
+      "expected": {
+        "transaction_type": "purchase",
+        "validation_status": "ACCEPTED",
+        "total_amount": 4000.0,
+        "payment_status": "paid",
+        "should_stage": true
+      }
+    },
+    {
+      "id": "text_telugu_udhaar_payment",
+      "modality": "text",
+      "language": "Telugu",
+      "description": "Telugu payment received against previous udhaar",
+      "raw_text": "సురేష్ నుండి పాత ఉధార్ బాకీ కి 2500 రూపాయలు క్యాష్ వచ్చింది.",
+      "expected": {
+        "transaction_type": "payment_received",
+        "validation_status": "ACCEPTED",
+        "total_amount": 2500.0,
+        "should_stage": true
+      }
+    },
+    {
+      "id": "text_english_multi_item_sale",
+      "modality": "text",
+      "language": "English",
+      "description": "English multi-item sale paid via UPI",
+      "raw_text": "Sold 10 Silk Sarees at 1500 each and 5 Cotton Kurtas at 600 each to Priya Boutique. Paid 18000 via UPI.",
+      "expected": {
+        "transaction_type": "sale",
+        "validation_status": "ACCEPTED",
+        "total_amount": 18000.0,
+        "min_items": 2,
+        "payment_status": "paid",
+        "should_stage": true
+      }
+    },
+    {
+      "id": "text_stock_added",
+      "modality": "text",
+      "language": "English",
+      "description": "Direct godown stock addition",
+      "raw_text": "Added 100 packets Tata Salt at 22 per packet to godown stock.",
+      "expected": {
+        "transaction_type": "stock_added",
+        "validation_status": "ACCEPTED",
+        "should_stage": true
+      }
+    },
+    {
+      "id": "text_needs_clarification",
+      "modality": "text",
+      "language": "Hinglish",
+      "description": "Incomplete sale missing unit price / total amount",
+      "raw_text": "Raju ko 15 shirts becha.",
+      "expected": {
+        "transaction_type": "sale",
+        "validation_status": "NEEDS_REVIEW",
+        "should_stage": true
+      }
+    },
+    {
+      "id": "text_query_non_posting",
+      "modality": "text",
+      "language": "Hinglish",
+      "description": "Ledger balance query (should not stage candidate)",
+      "raw_text": "Ramesh ka kitna udhaar baaki hai?",
+      "expected": {
+        "transaction_type": "query",
+        "should_stage": false
+      }
+    },
+    {
+      "id": "text_unknown_chitchat",
+      "modality": "text",
+      "language": "Hinglish",
+      "description": "Non-business greeting (should not stage candidate)",
+      "raw_text": "Namaste bhaiya, kaise ho?",
+      "expected": {
+        "transaction_type": "unknown",
+        "needs_clarification": true,
+        "should_stage": false
+      }
+    },
+    {
+      "id": "audio_english_sale_wav",
+      "modality": "audio",
+      "language": "English",
+      "description": "Voice note WAV: sale of 12 Cotton Shirts @ 450 paid via UPI",
+      "media_path": "audio/english_sale.wav",
+      "mime_type": "audio/wav",
+      "expected": {
+        "transaction_type": "sale",
+        "validation_status": "ACCEPTED",
+        "total_amount": 5400.0,
+        "should_stage": true
+      }
+    },
+    {
+      "id": "audio_purchase_split_wav",
+      "modality": "audio",
+      "language": "English",
+      "description": "Voice note WAV: purchase of 25 Cement bags @ 380 with cash + udhaar",
+      "media_path": "audio/purchase_split.wav",
+      "mime_type": "audio/wav",
+      "expected": {
+        "transaction_type": "purchase",
+        "validation_status": "ACCEPTED",
+        "total_amount": 9500.0,
+        "payment_status": "partial",
+        "should_stage": true
+      }
+    },
+    {
+      "id": "audio_payment_received_wav",
+      "modality": "audio",
+      "language": "English",
+      "description": "Voice note WAV: cash recovery of 3000 from Anitha Textiles",
+      "media_path": "audio/payment_received.wav",
+      "mime_type": "audio/wav",
+      "expected": {
+        "transaction_type": "payment_received",
+        "validation_status": "ACCEPTED",
+        "total_amount": 3000.0,
+        "should_stage": true
+      }
+    },
+    {
+      "id": "image_kirana_sale_bill_png",
+      "modality": "image",
+      "language": "English",
+      "description": "Receipt PNG: Sri Sai Kirana Stores 3-item retail bill (INR 2010 UPI)",
+      "media_path": "images/kirana_sale_bill.png",
+      "mime_type": "image/png",
+      "expected": {
+        "transaction_type": "sale",
+        "validation_status": "ACCEPTED",
+        "total_amount": 2010.0,
+        "min_items": 3,
+        "should_stage": true
+      }
+    },
+    {
+      "id": "image_textile_purchase_challan_png",
+      "modality": "image",
+      "language": "English",
+      "description": "Challan PNG: Surat Fabrics Wholesale purchase (INR 27000 partial cash/udhaar)",
+      "media_path": "images/textile_purchase_challan.png",
+      "mime_type": "image/png",
+      "expected": {
+        "transaction_type": "purchase",
+        "validation_status": "ACCEPTED",
+        "total_amount": 27000.0,
+        "min_items": 2,
+        "payment_status": "partial",
+        "should_stage": true
+      }
+    },
+    {
+      "id": "pdf_supplier_invoice",
+      "modality": "pdf",
+      "language": "English",
+      "description": "Invoice PDF: Lakshmi Wholesale Distributors 3-item purchase (INR 20970 partial)",
+      "media_path": "pdfs/supplier_invoice.pdf",
+      "mime_type": "application/pdf",
+      "expected": {
+        "transaction_type": "purchase",
+        "validation_status": "ACCEPTED",
+        "total_amount": 20970.0,
+        "min_items": 3,
+        "payment_status": "partial",
+        "should_stage": true
+      }
+    }
+  ]
+}
