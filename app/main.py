@@ -28,16 +28,6 @@ def create_app() -> FastAPI:
     from app.core.security import install_security
     install_security(app)
 
-    # Root status endpoint (Dashboard-First architecture; no WhatsApp redirect)
-    @app.get("/", include_in_schema=False)
-    async def root_status():
-        return {
-            "service": settings.PROJECT_NAME,
-            "version": settings.VERSION,
-            "status": "ok",
-            "docs": f"{settings.API_V1_STR}/docs",
-        }
-
     # Health check
     @app.get("/health", tags=["Health"])
     async def health_check():
@@ -51,10 +41,24 @@ def create_app() -> FastAPI:
     # Mount API routes
     app.include_router(api_router, prefix=settings.API_V1_STR)
 
-    # Serve built React PWA from /dashboard when dashboard/dist exists
+    # Serve built React app at / when dashboard/dist exists
     dist_dir = Path(__file__).resolve().parent.parent / "dashboard" / "dist"
     if dist_dir.is_dir():
-        app.mount("/dashboard", StaticFiles(directory=str(dist_dir), html=True), name="dashboard")
+        @app.get("/dashboard", include_in_schema=False)
+        @app.get("/dashboard/", include_in_schema=False)
+        async def redirect_legacy_dashboard():
+            return RedirectResponse(url="/", status_code=status.HTTP_307_TEMPORARY_REDIRECT)
+
+        app.mount("/", StaticFiles(directory=str(dist_dir), html=True), name="dashboard")
+    else:
+        @app.get("/", include_in_schema=False)
+        async def root_status():
+            return {
+                "service": settings.PROJECT_NAME,
+                "version": settings.VERSION,
+                "status": "ok",
+                "docs": f"{settings.API_V1_STR}/docs",
+            }
 
     return app
 
