@@ -1,6 +1,7 @@
 import React from 'react';
 import { Building2, Phone, RefreshCw, Settings, Zap } from 'lucide-react';
 import { Button } from '@ui-sdk/react/button';
+import { useLanguagePreference } from '../../utils/i18n';
 
 export default function Header({
   session,
@@ -12,13 +13,14 @@ export default function Header({
   onOpenProfile,
   onOpenSettings,
 }) {
+  const { t } = useLanguagePreference(session?.preferred_language);
   const tabs = [
-    { id: 'overview', label: 'Dukaan Pulse' },
-    { id: 'live', label: '🎙️ Galla Counter' },
-    { id: 'demo', label: '⚡ Bill & Voice Scan' },
-    { id: 'candidates', label: 'Kacha Parcha' },
-    { id: 'transactions', label: 'Khata Bahi' },
-    { id: 'inventory', label: 'Godown Maal' },
+    { id: 'overview', label: t('tabOverview') },
+    { id: 'live', label: t('tabLive') },
+    { id: 'demo', label: t('tabDemo') },
+    { id: 'candidates', label: t('tabCandidates') },
+    { id: 'transactions', label: t('tabTransactions') },
+    { id: 'inventory', label: t('tabInventory') },
   ];
 
   return (
@@ -36,7 +38,7 @@ export default function Header({
                 SpeakSphere
               </h1>
               <span className="hidden sm:inline-flex items-center px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
-                Munimji Live
+                {t('munimjiLive')}
               </span>
             </div>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 flex items-center gap-1.5 mt-0.5 truncate">
@@ -122,7 +124,7 @@ export default function Header({
             className="px-3 py-1.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 dark:text-rose-400 rounded-lg border border-rose-500/20 transition text-sm font-semibold cursor-pointer"
             title="Sign out"
           >
-            Exit
+            {t('exit')}
           </Button>
         </div>
       </div>

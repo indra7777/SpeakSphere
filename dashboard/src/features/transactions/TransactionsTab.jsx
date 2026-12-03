@@ -1,17 +1,19 @@
 import React from 'react';
 import { FileText } from 'lucide-react';
 import Badge from '../../components/common/Badge';
+import { useLanguagePreference } from '../../utils/i18n';
 
 export default function TransactionsTab({ transactions = [] }) {
+  const { t: tr } = useLanguagePreference();
   return (
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
-            Pukka Khata Bahi (Committed Ledger)
+            {tr('khataBahiTitle')}
           </h2>
           <p className="text-sm text-slate-600 dark:text-slate-400 mt-0.5">
-            Double-entry PostgreSQL records aur Pakka GST/Tax PDF Bills
+            {tr('khataBahiSub')}
           </p>
         </div>
         <span className="text-sm font-medium text-slate-600 dark:text-slate-400">
@@ -21,7 +23,7 @@ export default function TransactionsTab({ transactions = [] }) {
 
       {transactions.length === 0 ? (
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center text-slate-600 dark:text-slate-400 text-sm shadow-sm">
-          Khata Bahi mein abhi koi pukka entry darj nahi hui hai.
+          {tr('noTxns')}
         </div>
       ) : (
         <>
@@ -65,7 +67,7 @@ export default function TransactionsTab({ transactions = [] }) {
                       target="_blank"
                       rel="noreferrer"
                     >
-                      <FileText className="w-3.5 h-3.5" aria-hidden="true" /> Pakka Bill PDF
+                      <FileText className="w-3.5 h-3.5" aria-hidden="true" /> {tr('pakkaBillPdf')}
                     </a>
                   )}
                 </div>
@@ -100,7 +102,7 @@ export default function TransactionsTab({ transactions = [] }) {
                             target="_blank"
                             rel="noreferrer"
                           >
-                            <FileText className="w-3.5 h-3.5" aria-hidden="true" /> Pakka Bill PDF
+                            <FileText className="w-3.5 h-3.5" aria-hidden="true" /> {tr('pakkaBillPdf')}
                           </a>
                         )}
                       </td>

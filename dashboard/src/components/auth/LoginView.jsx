@@ -19,32 +19,7 @@ import {
   PasswordInputToggle,
 } from '@ui-sdk/react/password-input';
 
-const LANGUAGES = [
-  {
-    code: 'en',
-    script: 'Latin',
-    label: 'English',
-    sub: 'Tap to hear',
-    greeting: 'Welcome to SpeakSphere. Tap Continue with Google or open the Judge Demo.',
-    speechLang: 'en-IN',
-  },
-  {
-    code: 'hi',
-    script: 'Devanagari',
-    label: 'हिन्दी',
-    sub: 'सुनने के लिए टैप करें',
-    greeting: 'स्पीकस्फीयर में आपका स्वागत है। बोलकर बिल और स्टॉक लिखें।',
-    speechLang: 'hi-IN',
-  },
-  {
-    code: 'te',
-    script: 'Telugu',
-    label: 'తెలుగు',
-    sub: 'వినడానికి నొక్కండి',
-    greeting: 'స్పీక్‌స్ఫియర్‌కు స్వాగతం. మాట్లాడి బిల్లు మరియు స్టాక్ నమోదు చేయండి.',
-    speechLang: 'te-IN',
-  },
-];
+import { APP_LANGUAGES, useLanguagePreference } from '../../utils/i18n';
 
 function speakGreeting(langObj) {
   try {
@@ -73,9 +48,12 @@ export default function LoginView({
   loginError,
 }) {
   const [showDemoForm, setShowDemoForm] = useState(false);
+  const { lang: appLang, setLang, t } = useLanguagePreference();
+  const activeLang = appLang || selectedLanguage;
 
   const handleLanguagePick = (lang) => {
     speakGreeting(lang);
+    setLang(lang.code);
     onSelectLanguage?.(lang);
   };
 
@@ -180,34 +158,34 @@ export default function LoginView({
                   <Zap className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-                  Sign in to SpeakSphere
+                  {t('signInTitle')}
                 </h2>
                 <p className="text-sm text-slate-600 dark:text-slate-400">
-                  Choose your counter language, then sign in with Google or launch the Judge Demo.
+                  {t('signInSub')}
                 </p>
               </div>
 
               {/* Step 1: Audio-Assisted Language Picker */}
               <div className="text-left space-y-2.5">
                 <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-center">
-                  1. Choose Language (Tap to Hear)
+                  {t('chooseLang')}
                 </p>
-                <div className="grid grid-cols-3 gap-2.5">
-                  {LANGUAGES.map((lang) => {
-                    const active = selectedLanguage === lang.code;
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {APP_LANGUAGES.map((lang) => {
+                    const active = activeLang === lang.code;
                     return (
                       <button
                         key={lang.code}
                         type="button"
                         aria-pressed={active}
                         onClick={() => handleLanguagePick(lang)}
-                        className={`p-3 rounded-xl border text-center transition flex flex-col items-center gap-1 ${
+                        className={`p-2.5 rounded-xl border text-center transition flex flex-col items-center gap-1 ${
                           active
                             ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500 text-emerald-800 dark:text-emerald-300 shadow-sm'
                             : 'bg-slate-50 dark:bg-slate-950/60 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700'
                         }`}
                       >
-                        <div className="flex items-center gap-1 font-bold text-sm sm:text-base">
+                        <div className="flex items-center gap-1 font-bold text-sm">
                           <span>{lang.label}</span>
                           <Volume2 className="w-3.5 h-3.5 opacity-75" aria-hidden="true" />
                         </div>

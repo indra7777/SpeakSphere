@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { FileText, RefreshCw, Upload, CheckCircle2, AlertTriangle, Package, ChevronDown, ChevronUp, ArrowRight } from 'lucide-react';
 import { extractTransaction } from '../../api/dashboardApi';
 import Badge from '../../components/common/Badge';
+import { useLanguagePreference } from '../../utils/i18n';
 
 export default function ExtractorTab({
   session,
@@ -9,6 +10,7 @@ export default function ExtractorTab({
   onExtractionSuccess,
   onNavigateTab,
 }) {
+  const { t } = useLanguagePreference(session?.preferred_language);
   const [demoText, setDemoText] = useState('');
   const [audioFile, setAudioFile] = useState(null);
   const [demoLoading, setDemoLoading] = useState(false);
@@ -44,10 +46,10 @@ export default function ExtractorTab({
         <div>
           <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <FileText className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
-            <span>Bill &amp; Voice Scan (Parcha Extractor)</span>
+            <span>{t('scanTitle')}</span>
           </h2>
           <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-            Voice note ya kacha bill text daalein — Gemini turant bill aur stock entry bana dega.
+            {t('scanSub')}
           </p>
         </div>
 
@@ -101,7 +103,7 @@ export default function ExtractorTab({
               disabled={demoLoading}
               className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition flex items-center justify-center gap-2 shadow-sm disabled:opacity-50"
             >
-              {demoLoading ? <RefreshCw className="w-4 h-4 animate-spin" /> : 'Parcha Nikalo & Jaanch Karein'}
+              {demoLoading ? <RefreshCw className="w-4 h-4 animate-spin" /> : t('scanBtn')}
             </button>
           </div>
         </form>

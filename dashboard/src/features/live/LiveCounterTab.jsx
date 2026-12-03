@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Mic, MicOff, Send, CheckCircle2, XCircle, Share2, Download, AlertTriangle, Activity } from 'lucide-react';
 import { apiFetch } from '../../api/client';
 import { extractTransaction, confirmCandidate } from '../../api/dashboardApi';
+import { useLanguagePreference } from '../../utils/i18n';
 
 function encodePcm16Base64(float32Samples) {
   const buf = new ArrayBuffer(float32Samples.length * 2);
@@ -17,6 +18,7 @@ function encodePcm16Base64(float32Samples) {
 }
 
 export default function LiveCounterTab({ session, inventory = [], onRefresh }) {
+  const { t } = useLanguagePreference(session?.preferred_language);
   const [wsStatus, setWsStatus] = useState('disconnected'); // disconnected | connecting | ready | fallback
   const [wsMode, setWsMode] = useState('local_fallback');
   const [listening, setListening] = useState(false);
@@ -269,7 +271,7 @@ export default function LiveCounterTab({ session, inventory = [], onRefresh }) {
       {/* Column 1: Live Mic Orb & Telemetry */}
       <div className="lg:col-span-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col items-center justify-between space-y-4 shadow-sm">
         <div className="w-full flex items-center justify-between text-sm">
-          <span className="font-bold text-slate-900 dark:text-white">Voice Munimji</span>
+          <span className="font-bold text-slate-900 dark:text-white">{t('voiceMunimji')}</span>
           <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 text-xs font-semibold">
             <Activity className="w-3.5 h-3.5" aria-hidden="true" />
             {wsMode === 'gemini_live' ? 'Gemini Live' : 'Local Ready'}
@@ -290,7 +292,7 @@ export default function LiveCounterTab({ session, inventory = [], onRefresh }) {
             {listening ? <MicOff className="w-10 h-10" /> : <Mic className="w-10 h-10" />}
           </button>
           <p className="text-sm font-medium text-slate-700 dark:text-slate-200 text-center">
-            {listening ? 'Sun raha hoon… Tap to finish' : 'Mic Orb dabayein aur bolein'}
+            {listening ? t('listening') : t('tapMic')}
           </p>
           {latencyMs !== null && (
             <span className="text-xs font-mono px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-emerald-700 dark:text-emerald-300 border border-slate-200 dark:border-slate-700">
@@ -314,7 +316,7 @@ export default function LiveCounterTab({ session, inventory = [], onRefresh }) {
       {/* Column 2: Session Chat, Read-Back & Text Fallback */}
       <div className="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col justify-between min-h-[440px] shadow-sm">
         <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
-          <h2 className="text-base font-bold text-slate-900 dark:text-white">Galla Chat &amp; Read-Back</h2>
+          <h2 className="text-base font-bold text-slate-900 dark:text-white">{t('gallaChat')}</h2>
           <span className="text-xs text-slate-500 dark:text-slate-400">3s Read-Back Gate</span>
         </div>
 
@@ -379,7 +381,7 @@ export default function LiveCounterTab({ session, inventory = [], onRefresh }) {
             className="px-4 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl text-sm inline-flex items-center gap-1.5 transition"
           >
             <Send className="w-4 h-4" />
-            Bhejo
+            {t('sendBtn')}
           </button>
         </form>
       </div>
@@ -387,7 +389,7 @@ export default function LiveCounterTab({ session, inventory = [], onRefresh }) {
       {/* Column 3: Live Invoice & Stock Reflection Preview */}
       <div className="lg:col-span-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col justify-between space-y-4 shadow-sm">
         <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
-          <h2 className="text-base font-bold text-slate-900 dark:text-white">Pakka Bill &amp; Stock Preview</h2>
+          <h2 className="text-base font-bold text-slate-900 dark:text-white">{t('billPreview')}</h2>
           <span className="text-xs text-slate-500 dark:text-slate-400">Live Parcha</span>
         </div>
 

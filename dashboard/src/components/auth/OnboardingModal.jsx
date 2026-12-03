@@ -13,6 +13,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { Button } from '@ui-sdk/react/button';
+import { setStoredLanguage } from '../../utils/i18n';
 
 const SHOP_CATEGORIES = [
   'Kirana & Grocery',
@@ -25,7 +26,8 @@ const SHOP_CATEGORIES = [
 ];
 
 const VOICE_LANGUAGES = [
-  { code: 'en', script: 'Latin', label: 'English (Hinglish)' },
+  { code: 'en', script: 'Latin', label: 'English' },
+  { code: 'hinglish', script: 'Latin', label: 'Hinglish' },
   { code: 'hi', script: 'Devanagari', label: 'हिन्दी (Hindi)' },
   { code: 'te', script: 'Telugu', label: 'తెలుగు (Telugu)' },
 ];
@@ -80,6 +82,7 @@ export default function OnboardingModal({ session, onComplete, onCancel }) {
 
     setLoading(true);
     try {
+      setStoredLanguage(langObj.code);
       await onComplete({
         name: cleanName,
         phone_number: cleanPhone,

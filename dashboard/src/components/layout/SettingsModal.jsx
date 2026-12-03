@@ -8,9 +8,11 @@ import {
 } from '@ui-sdk/react/segmented-control';
 import { Button } from '@ui-sdk/react/button';
 import { useThemePreference } from '../../utils/theme';
+import { APP_LANGUAGES, useLanguagePreference } from '../../utils/i18n';
 
 export default function SettingsModal({ onClose, onOpenShopProfile, showShopProfile = false }) {
   const { theme, setTheme, systemLabel } = useThemePreference();
+  const { lang, setLang, t } = useLanguagePreference();
 
   return (
     <div
@@ -27,10 +29,10 @@ export default function SettingsModal({ onClose, onOpenShopProfile, showShopProf
             </div>
             <div>
               <h2 id="settings-title" className="text-base font-bold text-slate-900 dark:text-white">
-                Dukaan &amp; App Settings
+                {t('settingsTitle')}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Display theme and Vyapar preferences
+                {t('settingsSub')}
               </p>
             </div>
           </div>
@@ -45,8 +47,8 @@ export default function SettingsModal({ onClose, onOpenShopProfile, showShopProf
         </div>
 
         <Field className="space-y-2">
-          <FieldLabel className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-            Appearance (Theme Mode)
+          <FieldLabel className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+            {t('appearance')}
           </FieldLabel>
           <SegmentedControl
             value={theme}
@@ -79,11 +81,36 @@ export default function SettingsModal({ onClose, onOpenShopProfile, showShopProf
               <span>Dark</span>
             </SegmentedControlItem>
           </SegmentedControl>
-          <FieldDescription className="text-[11px] text-slate-500 dark:text-slate-400">
+          <FieldDescription className="text-xs text-slate-500 dark:text-slate-400">
             {theme === 'system'
               ? `Following your device preference (currently ${systemLabel}).`
               : `Pinned to ${theme === 'dark' ? 'Dark' : 'Light'} mode.`}
           </FieldDescription>
+        </Field>
+
+        <Field className="space-y-2">
+          <FieldLabel className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+            {t('languageLabel')}
+          </FieldLabel>
+          <SegmentedControl
+            value={lang}
+            onValueChange={(val) => {
+              if (val) setLang(val);
+            }}
+            aria-label="App language"
+            className="relative grid grid-cols-4 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800"
+          >
+            <SegmentedControlIndicator className="rounded-lg bg-white dark:bg-slate-800 shadow-sm border border-slate-200/80 dark:border-slate-700" />
+            {APP_LANGUAGES.map((item) => (
+              <SegmentedControlItem
+                key={item.code}
+                value={item.code}
+                className="relative z-10 flex items-center justify-center py-2 px-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 data-[checked]:text-slate-900 dark:data-[checked]:text-white cursor-pointer"
+              >
+                {item.label}
+              </SegmentedControlItem>
+            ))}
+          </SegmentedControl>
         </Field>
 
         {showShopProfile && onOpenShopProfile && (
@@ -93,10 +120,10 @@ export default function SettingsModal({ onClose, onOpenShopProfile, showShopProf
                 onClose();
                 onOpenShopProfile();
               }}
-              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-900 dark:text-white text-xs font-semibold transition cursor-pointer"
+              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-900 dark:text-white text-sm font-semibold transition cursor-pointer"
             >
               <Store className="w-4 h-4 text-emerald-500" aria-hidden="true" />
-              <span>Edit Dukaan / MSME Profile</span>
+              <span>{t('editShopProfile')}</span>
             </Button>
           </div>
         )}
@@ -104,9 +131,9 @@ export default function SettingsModal({ onClose, onOpenShopProfile, showShopProf
         <div className="flex justify-end pt-1">
           <Button
             onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition cursor-pointer"
           >
-            Done
+            {t('done')}
           </Button>
         </div>
       </div>

@@ -25,6 +25,7 @@ import {
   AccordionPanel,
   AccordionTrigger,
 } from '@ui-sdk/react/accordion';
+import { useLanguagePreference } from '../../utils/i18n';
 
 const WORKSPACE_SCENARIOS = [
   {
@@ -188,6 +189,7 @@ const FAQ_ITEMS = [
 ];
 
 export default function LandingView({ onGoToSignIn, onDemoSandbox, onOpenSettings }) {
+  const { t } = useLanguagePreference();
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col">
       {/* Sticky Navigation */}
@@ -202,23 +204,23 @@ export default function LandingView({ onGoToSignIn, onDemoSandbox, onOpenSetting
                 SpeakSphere
               </span>
               <span className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Dukaan Voice Munimji
+                {t('brandSub')}
               </span>
             </div>
           </a>
 
           <nav aria-label="Primary" className="hidden md:flex items-center gap-6 text-sm text-slate-600 dark:text-slate-300">
             <a href="#workspace" className="hover:text-slate-950 dark:hover:text-white transition">
-              Live Galla
+              {t('navWorkspace')}
             </a>
             <a href="#pipeline" className="hover:text-slate-950 dark:hover:text-white transition">
-              Kaam ka Tarika
+              {t('navPipeline')}
             </a>
             <a href="#features" className="hover:text-slate-950 dark:hover:text-white transition">
-              Features
+              {t('navFeatures')}
             </a>
             <a href="#architecture" className="hover:text-slate-950 dark:hover:text-white transition">
-              Architecture
+              {t('navArchitecture')}
             </a>
           </nav>
 
@@ -238,7 +240,7 @@ export default function LandingView({ onGoToSignIn, onDemoSandbox, onOpenSetting
               onClick={onGoToSignIn}
               className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-900 border border-slate-200 dark:border-slate-800 transition"
             >
-              Sign In
+              {t('signInBtn')}
             </button>
             <Button
               onClick={onDemoSandbox}
@@ -246,7 +248,7 @@ export default function LandingView({ onGoToSignIn, onDemoSandbox, onOpenSetting
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-lg shadow-emerald-500/20 transition cursor-pointer disabled:opacity-60"
             >
               <Sparkles className="w-4 h-4" aria-hidden="true" />
-              <span>Judge Demo</span>
+              <span>{t('judgeDemoShort')}</span>
             </Button>
           </div>
         </div>
@@ -263,19 +265,18 @@ export default function LandingView({ onGoToSignIn, onDemoSandbox, onOpenSetting
             <div className="max-w-3xl mx-auto text-center space-y-6">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-semibold text-emerald-700 dark:text-emerald-300 shadow-sm">
                 <Sparkles className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" aria-hidden="true" />
-                <span>Build with Google Gemini • Aapki Dukaan ka Voice Munimji</span>
+                <span>{t('heroBadge')}</span>
               </div>
 
               <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-slate-950 dark:text-white leading-[1.1]">
-                Dukaan ki awaaz se seedha{' '}
+                {t('heroTitle1')}{' '}
                 <span className="bg-gradient-to-r from-emerald-600 to-sky-600 dark:from-emerald-400 dark:to-sky-400 bg-clip-text text-transparent">
-                  pukka khata &amp; stock
+                  {t('heroTitle2')}
                 </span>
               </h1>
 
               <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 max-w-2xl mx-auto leading-relaxed">
-                Real-time vernacular Voice Munimji, atomic PostgreSQL khata bahi, aur Cloud KMS
-                credit proof India ke 63M MSMEs ke liye — Hinglish, Hindi, aur Telugu mein.
+                {t('heroSub')}
               </p>
 
               <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
@@ -284,7 +285,7 @@ export default function LandingView({ onGoToSignIn, onDemoSandbox, onOpenSetting
                   onClick={onGoToSignIn}
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-950 font-bold text-sm sm:text-base shadow-lg transition"
                 >
-                  <span>Dukaan Sign In</span>
+                  <span>{t('signInCta')}</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </button>
 
@@ -294,7 +295,7 @@ export default function LandingView({ onGoToSignIn, onDemoSandbox, onOpenSetting
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm sm:text-base shadow-lg shadow-emerald-500/20 transition cursor-pointer disabled:opacity-60"
                 >
                   <Sparkles className="w-4 h-4" aria-hidden="true" />
-                  <span>1-Click Judge Demo Sandbox</span>
+                  <span>{t('judgeDemoCta')}</span>
                 </Button>
               </div>
             </div>

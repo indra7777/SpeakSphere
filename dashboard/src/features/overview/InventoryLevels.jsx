@@ -1,12 +1,14 @@
 import React from 'react';
 import { Package } from 'lucide-react';
+import { useLanguagePreference } from '../../utils/i18n';
 
 export default function InventoryLevels({ inventory = [] }) {
+  const { t } = useLanguagePreference();
   return (
     <div className="space-y-3 pt-2">
       <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
         <Package className="w-4 h-4 text-teal-600 dark:text-teal-400" aria-hidden="true" />
-        Godown Stock (Maal)
+        {t('godownStock')}
       </h2>
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3 shadow-sm">
         {inventory.length === 0 ? (

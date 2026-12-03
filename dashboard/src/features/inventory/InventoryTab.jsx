@@ -1,17 +1,19 @@
 import React from 'react';
 import { Package } from 'lucide-react';
 import Badge from '../../components/common/Badge';
+import { useLanguagePreference } from '../../utils/i18n';
 
 export default function InventoryTab({ inventory = [] }) {
+  const { t } = useLanguagePreference();
   return (
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
-            Godown Maal &amp; Stock Register
+            {t('godownTitle')}
           </h2>
           <p className="text-sm text-slate-600 dark:text-slate-400 mt-0.5">
-            Har pakke bill ke saath live stock update hota hai
+            {t('godownSub')}
           </p>
         </div>
         <span className="text-sm font-medium text-slate-600 dark:text-slate-400">
@@ -23,7 +25,7 @@ export default function InventoryTab({ inventory = [] }) {
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center text-slate-600 dark:text-slate-400 shadow-sm">
           <Package className="w-10 h-10 mx-auto mb-2 text-slate-400 dark:text-slate-500" aria-hidden="true" />
           <p className="text-base font-semibold text-slate-800 dark:text-slate-200">
-            Godown mein abhi koi maal darj nahi hai
+            {t('noStock')}
           </p>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
             Jaise hi aap Voice Munimji ya WhatsApp se khareed-bikri bolenge, aapka stock register

@@ -1,12 +1,14 @@
 import React from 'react';
 import { CreditCard } from 'lucide-react';
+import { useLanguagePreference } from '../../utils/i18n';
 
 export default function CounterpartyUdhaar({ parties = [] }) {
+  const { t } = useLanguagePreference();
   return (
     <div className="space-y-3">
       <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
         <CreditCard className="w-4 h-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-        Udhaar Khata (Parties)
+        {t('udhaarKhata')}
       </h2>
 
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3 shadow-sm">

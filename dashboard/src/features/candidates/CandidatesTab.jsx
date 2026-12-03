@@ -1,17 +1,19 @@
 import React from 'react';
 import { Button } from '@ui-sdk/react/button';
 import Badge from '../../components/common/Badge';
+import { useLanguagePreference } from '../../utils/i18n';
 
 export default function CandidatesTab({ candidates = [], onConfirmCandidate }) {
+  const { t } = useLanguagePreference();
   return (
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
-            Kacha Parcha — Review &amp; Pakka Karo
+            {t('kachaParchaTitle')}
           </h2>
           <p className="text-sm text-slate-600 dark:text-slate-400 mt-0.5">
-            Voice ya photo se aaye hue bills ko verify karke Pukka Khata mein darj karein
+            {t('kachaParchaSub')}
           </p>
         </div>
         <span className="text-sm font-medium text-slate-600 dark:text-slate-400">
@@ -77,7 +79,7 @@ export default function CandidatesTab({ candidates = [], onConfirmCandidate }) {
                       pendingAnnouncement="Committing to Pukka Khata"
                       className="w-full py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl text-sm transition shadow-sm text-center cursor-pointer"
                     >
-                      Pakka Karo (Commit)
+                      {t('pakkaKaro')}
                     </Button>
                   </div>
                 )}
@@ -139,7 +141,7 @@ export default function CandidatesTab({ candidates = [], onConfirmCandidate }) {
                             pendingAnnouncement="Committing to Pukka Khata"
                             className="px-3.5 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-lg text-sm transition cursor-pointer"
                           >
-                            Pakka Karo
+                            {t('pakkaKaro')}
                           </Button>
                         ) : (
                           <span className="text-slate-400 dark:text-slate-500">—</span>

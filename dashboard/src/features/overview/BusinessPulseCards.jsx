@@ -1,7 +1,9 @@
 import React from 'react';
 import { TrendingUp, Wallet, CreditCard, ShieldCheck } from 'lucide-react';
+import { useLanguagePreference } from '../../utils/i18n';
 
 export default function BusinessPulseCards({ summary, partyCount = 0 }) {
+  const { t } = useLanguagePreference();
   const salesTotal = summary ? summary.sales_total.toLocaleString('en-IN', { minimumFractionDigits: 2 }) : '0.00';
   const cashAndUpi = summary ? (summary.cash_received + summary.upi_received).toLocaleString('en-IN', { minimumFractionDigits: 2 }) : '0.00';
   const creditExtended = summary ? summary.credit_extended.toLocaleString('en-IN', { minimumFractionDigits: 2 }) : '0.00';
@@ -12,7 +14,7 @@ export default function BusinessPulseCards({ summary, partyCount = 0 }) {
       {/* Metric 1: Aaj ki Bikri */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
         <div className="flex items-center justify-between text-slate-600 dark:text-slate-400 text-sm font-medium">
-          <span>Aaj ki Bikri (Sales)</span>
+          <span>{t('todaySales')}</span>
           <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
             <TrendingUp className="w-4 h-4" aria-hidden="true" />
           </div>
@@ -30,7 +32,7 @@ export default function BusinessPulseCards({ summary, partyCount = 0 }) {
       {/* Metric 2: Galla Cash & UPI */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
         <div className="flex items-center justify-between text-slate-600 dark:text-slate-400 text-sm font-medium">
-          <span>Galla Cash &amp; UPI</span>
+          <span>{t('cashUpi')}</span>
           <div className="p-2 rounded-lg bg-teal-500/10 text-teal-600 dark:text-teal-400">
             <Wallet className="w-4 h-4" aria-hidden="true" />
           </div>
@@ -48,7 +50,7 @@ export default function BusinessPulseCards({ summary, partyCount = 0 }) {
       {/* Metric 3: Aaj ka Udhaar */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
         <div className="flex items-center justify-between text-slate-600 dark:text-slate-400 text-sm font-medium">
-          <span>Aaj ka Udhaar</span>
+          <span>{t('todayUdhaar')}</span>
           <div className="p-2 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
             <CreditCard className="w-4 h-4" aria-hidden="true" />
           </div>
@@ -66,7 +68,7 @@ export default function BusinessPulseCards({ summary, partyCount = 0 }) {
       {/* Metric 4: Kul Udhaar Baaki */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
         <div className="flex items-center justify-between text-slate-600 dark:text-slate-400 text-sm font-medium">
-          <span>Kul Udhaar Baaki</span>
+          <span>{t('totalUdhaar')}</span>
           <div className="p-2 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
             <ShieldCheck className="w-4 h-4" aria-hidden="true" />
           </div>
