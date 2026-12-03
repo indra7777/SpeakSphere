@@ -1,5 +1,7 @@
+from pathlib import Path
 from fastapi import FastAPI, status
 from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from contextlib import asynccontextmanager
 from app.core.config import settings
 from app.api.v1 import api_router
@@ -48,6 +50,11 @@ def create_app() -> FastAPI:
 
     # Mount API routes
     app.include_router(api_router, prefix=settings.API_V1_STR)
+
+    # Serve built React PWA from /dashboard when dashboard/dist exists
+    dist_dir = Path(__file__).resolve().parent.parent / "dashboard" / "dist"
+    if dist_dir.is_dir():
+        app.mount("/dashboard", StaticFiles(directory=str(dist_dir), html=True), name="dashboard")
 
     return app
 
