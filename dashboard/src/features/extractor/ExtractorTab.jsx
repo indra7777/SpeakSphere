@@ -39,59 +39,69 @@ export default function ExtractorTab({
   const extractedTransactions = demoResult?.extraction?.transactions || [];
 
   return (
-    <div className="max-w-3xl mx-auto space-y-4 sm:space-y-6">
-      <div className="border border-slate-800 rounded-xl p-4 sm:p-6 bg-slate-900 space-y-4 shadow-sm">
+    <div className="max-w-3xl mx-auto space-y-5">
+      <div className="border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 bg-white dark:bg-slate-900 space-y-5 shadow-sm">
         <div>
-          <h2 className="text-base font-bold text-white flex items-center gap-2">
-            <FileText className="w-5 h-5 text-emerald-400 shrink-0" />
-            <span>Live Multimodal Transaction Extractor</span>
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <FileText className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+            <span>Bill &amp; Voice Scan (Parcha Extractor)</span>
           </h2>
-          <p className="text-xs text-slate-400 mt-1">
-            Submit vernacular voice audio, invoice text, or WhatsApp messages directly to the Schema 1.1 extraction engine and Stage 4 validator.
+          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+            Voice note ya kacha bill text daalein — Gemini turant bill aur stock entry bana dega.
           </p>
         </div>
 
         <form onSubmit={handleDemoExtract} className="space-y-4">
           {/* Audio File Input */}
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1 flex items-center gap-1.5">
-              <Upload className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-              Upload Audio (Voice note - takes precedence over text):
+            <label
+              htmlFor="extractor-audio"
+              className="text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1.5 flex items-center gap-1.5"
+            >
+              <Upload className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+              Voice Note Upload Karein (Optional):
             </label>
             <input
+              id="extractor-audio"
+              name="audio_file"
               type="file"
               accept="audio/*"
               onChange={(e) => setAudioFile(e.target.files ? e.target.files[0] : null)}
-              className="block w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-500/10 file:text-emerald-400 hover:file:bg-emerald-500/20 cursor-pointer"
+              className="block w-full text-sm text-slate-600 dark:text-slate-400 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-500/15 file:text-emerald-700 dark:file:text-emerald-400 hover:file:bg-emerald-500/25 cursor-pointer"
             />
           </div>
 
           {/* Vernacular Raw Text Input */}
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">
-              Merchant Raw Input (Telugu, Hindi, English, Hinglish):
+            <label
+              htmlFor="extractor-text"
+              className="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1.5"
+            >
+              Dukaan ka Hisaab (Hinglish, Hindi, Telugu, English):
             </label>
             <textarea
+              id="extractor-text"
+              name="raw_text"
               rows={4}
               value={demoText}
               onChange={(e) => setDemoText(e.target.value)}
-              className="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-sm text-slate-100 focus:outline-none focus:border-emerald-500 transition"
-              placeholder="e.g. Ramesh ki 50 shirts 200 each ki ammamu. 5000 cash, 5000 udhar."
+              className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl p-3.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-500 transition"
+              placeholder="e.g. Ramesh ki 50 shirts 200 each ki ammamu. 5000 cash, 5000 udhaar."
             />
           </div>
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
-              <span className="bg-slate-800 px-2 py-1 rounded">Gemini Multimodal</span>
-              <span className="bg-slate-800 px-2 py-1 rounded">Stage 4 Validator</span>
-              <span className="bg-slate-800 px-2 py-1 rounded">Decimal Math</span>
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
+              <span className="bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-lg">Gemini Multimodal</span>
+              <span className="bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-lg">Stage 4 Validator</span>
+              <span className="bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-lg">Exact Decimal Math</span>
             </div>
             <button
               type="submit"
               disabled={demoLoading}
-              className="w-full sm:w-auto px-5 py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition flex items-center justify-center gap-2 shadow-sm disabled:opacity-50"
+              className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition flex items-center justify-center gap-2 shadow-sm disabled:opacity-50"
             >
-              {demoLoading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : 'Run Extraction & Validation'}
+              {demoLoading ? <RefreshCw className="w-4 h-4 animate-spin" /> : 'Parcha Nikalo & Jaanch Karein'}
             </button>
           </div>
         </form>

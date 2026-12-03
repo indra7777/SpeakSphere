@@ -3,40 +3,44 @@ import { Package } from 'lucide-react';
 
 export default function InventoryLevels({ inventory = [] }) {
   return (
-    <div className="space-y-4 pt-2">
-      <h2 className="text-sm font-bold text-white flex items-center gap-2">
-        <Package className="w-4 h-4 text-teal-400" />
-        Live Inventory Levels
+    <div className="space-y-3 pt-2">
+      <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+        <Package className="w-4 h-4 text-teal-600 dark:text-teal-400" aria-hidden="true" />
+        Godown Stock (Maal)
       </h2>
-      <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-2">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3 shadow-sm">
         {inventory.length === 0 ? (
-          <div className="p-4 text-center text-xs text-slate-500">
-            No inventory items registered yet.
+          <div className="p-4 text-center text-sm text-slate-500 dark:text-slate-400">
+            Godown mein abhi koi maal darj nahi hai.
           </div>
         ) : (
           inventory.map((item) => (
             <div
               key={item.sku_id}
-              className="p-2 rounded-lg bg-slate-950/60 border border-slate-800 flex justify-between items-center text-xs"
+              className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 flex justify-between items-center gap-3 text-sm"
             >
-              <div>
-                <div className="font-medium text-white">{item.item_name}</div>
-                <div className="text-[10px] text-slate-400">
-                  Default: ₹{item.default_unit_price} / {item.unit}
+              <div className="min-w-0">
+                <div className="font-semibold text-slate-900 dark:text-white truncate">{item.item_name}</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">
+                  Bhaav: ₹{item.default_unit_price} / {item.unit}
                 </div>
               </div>
-              <div className="text-right">
+              <div className="text-right shrink-0">
                 <div
-                  className={`font-bold text-sm ${
-                    item.below_reorder_level ? 'text-rose-400' : 'text-emerald-400'
+                  className={`font-bold font-mono text-base ${
+                    item.below_reorder_level
+                      ? 'text-rose-600 dark:text-rose-400'
+                      : 'text-emerald-600 dark:text-emerald-400'
                   }`}
                 >
                   {item.current_stock}{' '}
-                  <span className="text-[10px] font-normal text-slate-400">{item.unit}</span>
+                  <span className="text-xs font-sans font-normal text-slate-500 dark:text-slate-400">
+                    {item.unit}
+                  </span>
                 </div>
                 {item.below_reorder_level && (
-                  <span className="text-[9px] px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-400 border border-rose-500/20">
-                    Low Stock (Reorder: {item.reorder_level})
+                  <span className="inline-block mt-0.5 text-xs px-2 py-0.5 rounded bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-rose-500/20 font-medium">
+                    Maal Kam (Min: {item.reorder_level})
                   </span>
                 )}
               </div>

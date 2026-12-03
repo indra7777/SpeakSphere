@@ -8,75 +8,75 @@ export default function BusinessPulseCards({ summary, partyCount = 0 }) {
   const totalReceivables = summary ? summary.total_receivables_outstanding.toLocaleString('en-IN', { minimumFractionDigits: 2 }) : '0.00';
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-      {/* Metric 1: Today's Sales */}
-      <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-3.5 sm:p-4 shadow-sm relative overflow-hidden">
-        <div className="flex items-center justify-between text-slate-400 text-xs font-medium">
-          <span>Today's Sales</span>
-          <div className="p-1.5 sm:p-2 rounded-lg bg-emerald-500/10 text-emerald-400">
-            <TrendingUp className="w-4 h-4" />
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* Metric 1: Aaj ki Bikri */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+        <div className="flex items-center justify-between text-slate-600 dark:text-slate-400 text-sm font-medium">
+          <span>Aaj ki Bikri (Sales)</span>
+          <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+            <TrendingUp className="w-4 h-4" aria-hidden="true" />
           </div>
         </div>
-        <div className="mt-2.5 sm:mt-3">
-          <div className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+        <div className="mt-3">
+          <div className="text-xl sm:text-2xl font-bold font-mono text-slate-900 dark:text-white tracking-tight">
             ₹{salesTotal}
           </div>
-          <div className="text-xs text-slate-400 mt-1 flex items-center gap-1">
-            <span className="text-emerald-400 font-semibold">{summary ? summary.sales_count : 0}</span> sales transactions
+          <div className="text-sm text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1">
+            <span className="text-emerald-600 dark:text-emerald-400 font-semibold">{summary ? summary.sales_count : 0}</span> pukka bills today
           </div>
         </div>
       </div>
 
-      {/* Metric 2: Cash & UPI Received */}
-      <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-3.5 sm:p-4 shadow-sm relative overflow-hidden">
-        <div className="flex items-center justify-between text-slate-400 text-xs font-medium">
-          <span>Cash & UPI Collected</span>
-          <div className="p-1.5 sm:p-2 rounded-lg bg-teal-500/10 text-teal-400">
-            <Wallet className="w-4 h-4" />
+      {/* Metric 2: Galla Cash & UPI */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+        <div className="flex items-center justify-between text-slate-600 dark:text-slate-400 text-sm font-medium">
+          <span>Galla Cash &amp; UPI</span>
+          <div className="p-2 rounded-lg bg-teal-500/10 text-teal-600 dark:text-teal-400">
+            <Wallet className="w-4 h-4" aria-hidden="true" />
           </div>
         </div>
-        <div className="mt-2.5 sm:mt-3">
-          <div className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+        <div className="mt-3">
+          <div className="text-xl sm:text-2xl font-bold font-mono text-slate-900 dark:text-white tracking-tight">
             ₹{cashAndUpi}
           </div>
-          <div className="text-xs text-slate-400 mt-1 truncate">
-            Cash: ₹{summary ? summary.cash_received : 0} • UPI: ₹{summary ? summary.upi_received : 0}
+          <div className="text-sm text-slate-500 dark:text-slate-400 mt-1 truncate">
+            Nagad: ₹{summary ? summary.cash_received : 0} • UPI: ₹{summary ? summary.upi_received : 0}
           </div>
         </div>
       </div>
 
-      {/* Metric 3: Today's Credit (Udhaar) */}
-      <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-3.5 sm:p-4 shadow-sm relative overflow-hidden">
-        <div className="flex items-center justify-between text-slate-400 text-xs font-medium">
-          <span>Credit Issued Today</span>
-          <div className="p-1.5 sm:p-2 rounded-lg bg-amber-500/10 text-amber-400">
-            <CreditCard className="w-4 h-4" />
+      {/* Metric 3: Aaj ka Udhaar */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+        <div className="flex items-center justify-between text-slate-600 dark:text-slate-400 text-sm font-medium">
+          <span>Aaj ka Udhaar</span>
+          <div className="p-2 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
+            <CreditCard className="w-4 h-4" aria-hidden="true" />
           </div>
         </div>
-        <div className="mt-2.5 sm:mt-3">
-          <div className="text-xl sm:text-2xl font-bold text-amber-400 tracking-tight">
+        <div className="mt-3">
+          <div className="text-xl sm:text-2xl font-bold font-mono text-amber-600 dark:text-amber-400 tracking-tight">
             ₹{creditExtended}
           </div>
-          <div className="text-xs text-slate-400 mt-1">
-            Collections: ₹{summary ? summary.collections_total : 0}
+          <div className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+            Vasooli: ₹{summary ? summary.collections_total : 0}
           </div>
         </div>
       </div>
 
-      {/* Metric 4: Total AR Outstanding */}
-      <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-3.5 sm:p-4 shadow-sm relative overflow-hidden">
-        <div className="flex items-center justify-between text-slate-400 text-xs font-medium">
-          <span>Total Udhaar Outstanding</span>
-          <div className="p-1.5 sm:p-2 rounded-lg bg-indigo-500/10 text-indigo-400">
-            <ShieldCheck className="w-4 h-4" />
+      {/* Metric 4: Kul Udhaar Baaki */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+        <div className="flex items-center justify-between text-slate-600 dark:text-slate-400 text-sm font-medium">
+          <span>Kul Udhaar Baaki</span>
+          <div className="p-2 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+            <ShieldCheck className="w-4 h-4" aria-hidden="true" />
           </div>
         </div>
-        <div className="mt-2.5 sm:mt-3">
-          <div className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+        <div className="mt-3">
+          <div className="text-xl sm:text-2xl font-bold font-mono text-slate-900 dark:text-white tracking-tight">
             ₹{totalReceivables}
           </div>
-          <div className="text-xs text-slate-400 mt-1">
-            Across {partyCount} counterparties
+          <div className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+            {partyCount} khata parties
           </div>
         </div>
       </div>

@@ -102,9 +102,9 @@ export default function OnboardingModal({ session, onComplete, onCancel }) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="onboard-heading"
-      className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm grid place-items-center p-3 sm:p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-slate-900/60 dark:bg-slate-950/85 backdrop-blur-sm grid place-items-center p-3 sm:p-4 overflow-y-auto"
     >
-      <div className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-5 sm:p-8 space-y-5 text-left relative my-auto max-h-[94vh] overflow-y-auto">
+      <div className="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-6 sm:p-8 space-y-6 text-left relative my-auto max-h-[94vh] overflow-y-auto">
         {/* Header */}
         <div className="flex items-start gap-4">
           {session?.picture ? (
@@ -120,13 +120,13 @@ export default function OnboardingModal({ session, onComplete, onCancel }) {
             </div>
           )}
           <div className="flex-1 min-w-0">
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-400">
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
               <span>Step 2 of 2 • MSME Shop Setup</span>
             </div>
-            <h2 id="onboard-heading" className="text-lg font-bold text-white tracking-tight mt-0.5">
+            <h2 id="onboard-heading" className="text-xl font-bold text-slate-900 dark:text-white tracking-tight mt-0.5">
               Set up your SpeakSphere Shop
             </h2>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
               Confirm your shop and contact details to activate your voice ledger, stock books, and
               PDF invoices.
             </p>
@@ -137,7 +137,7 @@ export default function OnboardingModal({ session, onComplete, onCancel }) {
         {error && (
           <div
             role="alert"
-            className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-medium"
+            className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 text-sm font-medium"
           >
             {error}
           </div>
@@ -149,14 +149,14 @@ export default function OnboardingModal({ session, onComplete, onCancel }) {
           <div>
             <label
               htmlFor="onboard-email"
-              className="text-xs font-semibold text-slate-300 mb-1 flex items-center justify-between"
+              className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center justify-between"
             >
               <span className="flex items-center gap-1.5">
-                <Mail className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+                <Mail className="w-4 h-4 text-slate-500 dark:text-slate-400" aria-hidden="true" />
                 Google Account Email
               </span>
-              <span className="text-[10px] text-emerald-400 font-normal flex items-center gap-1">
-                <ShieldCheck className="w-3 h-3" aria-hidden="true" /> OAuth Verified
+              <span className="text-xs text-emerald-700 dark:text-emerald-400 font-medium flex items-center gap-1">
+                <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" /> OAuth Verified
               </span>
             </label>
             <input
@@ -164,19 +164,19 @@ export default function OnboardingModal({ session, onComplete, onCancel }) {
               type="email"
               value={session?.email || ''}
               disabled
-              className="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-slate-400 cursor-not-allowed font-mono"
+              className="w-full bg-slate-100 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-600 dark:text-slate-400 cursor-not-allowed font-mono"
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Owner Name */}
             <div>
               <label
                 htmlFor="onboard-name"
-                className="text-xs font-semibold text-slate-300 mb-1 flex items-center gap-1.5"
+                className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center gap-1.5"
               >
-                <User className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
-                Owner Name <span className="text-rose-400">*</span>
+                <User className="w-4 h-4 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+                Owner Name <span className="text-rose-600 dark:text-rose-400">*</span>
               </label>
               <input
                 id="onboard-name"
@@ -188,7 +188,7 @@ export default function OnboardingModal({ session, onComplete, onCancel }) {
                 placeholder="e.g. Ramesh Kumar"
                 required
                 maxLength={120}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 transition"
+                className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-emerald-500 transition"
               />
             </div>
 
@@ -196,10 +196,10 @@ export default function OnboardingModal({ session, onComplete, onCancel }) {
             <div>
               <label
                 htmlFor="onboard-phone"
-                className="text-xs font-semibold text-slate-300 mb-1 flex items-center gap-1.5"
+                className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center gap-1.5"
               >
-                <Phone className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
-                Mobile Number <span className="text-rose-400">*</span>
+                <Phone className="w-4 h-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                Mobile Number <span className="text-rose-600 dark:text-rose-400">*</span>
               </label>
               <input
                 id="onboard-phone"
@@ -210,7 +210,7 @@ export default function OnboardingModal({ session, onComplete, onCancel }) {
                 onChange={(e) => setPhoneNumber(e.target.value)}
                 placeholder="+91 98765 43210"
                 required
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white font-mono placeholder:font-sans focus:outline-none focus:border-emerald-500 transition"
+                className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white font-mono placeholder:font-sans placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-emerald-500 transition"
               />
             </div>
           </div>
@@ -219,10 +219,10 @@ export default function OnboardingModal({ session, onComplete, onCancel }) {
           <div>
             <label
               htmlFor="onboard-business"
-              className="text-xs font-semibold text-slate-300 mb-1 flex items-center gap-1.5"
+              className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center gap-1.5"
             >
-              <Building2 className="w-3.5 h-3.5 text-teal-400" aria-hidden="true" />
-              Shop / MSME Business Name <span className="text-rose-400">*</span>
+              <Building2 className="w-4 h-4 text-teal-600 dark:text-teal-400" aria-hidden="true" />
+              Shop / MSME Business Name <span className="text-rose-600 dark:text-rose-400">*</span>
             </label>
             <input
               id="onboard-business"
@@ -234,18 +234,18 @@ export default function OnboardingModal({ session, onComplete, onCancel }) {
               placeholder="e.g. Sri Balaji Textiles & Traders"
               required
               maxLength={150}
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 transition"
+              className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-emerald-500 transition"
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Shop Category */}
             <div>
               <label
                 htmlFor="onboard-category"
-                className="text-xs font-semibold text-slate-300 mb-1 flex items-center gap-1.5"
+                className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center gap-1.5"
               >
-                <Store className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
+                <Store className="w-4 h-4 text-sky-600 dark:text-sky-400" aria-hidden="true" />
                 Shop Category
               </label>
               <select
@@ -253,7 +253,7 @@ export default function OnboardingModal({ session, onComplete, onCancel }) {
                 name="shop_category"
                 value={shopCategory}
                 onChange={(e) => setShopCategory(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 transition"
+                className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 transition"
               >
                 {SHOP_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
@@ -267,9 +267,9 @@ export default function OnboardingModal({ session, onComplete, onCancel }) {
             <div>
               <label
                 htmlFor="onboard-city"
-                className="text-xs font-semibold text-slate-300 mb-1 flex items-center gap-1.5"
+                className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center gap-1.5"
               >
-                <MapPin className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
+                <MapPin className="w-4 h-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
                 City / Town
               </label>
               <input
@@ -281,19 +281,19 @@ export default function OnboardingModal({ session, onComplete, onCancel }) {
                 onChange={(e) => setCity(e.target.value)}
                 placeholder="e.g. Hyderabad, Telangana"
                 maxLength={100}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 transition"
+                className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-emerald-500 transition"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Counter Voice Language */}
             <div>
               <label
                 htmlFor="onboard-language"
-                className="text-xs font-semibold text-slate-300 mb-1 flex items-center gap-1.5"
+                className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center gap-1.5"
               >
-                <Globe className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+                <Globe className="w-4 h-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
                 Counter Voice Language
               </label>
               <select
@@ -301,7 +301,7 @@ export default function OnboardingModal({ session, onComplete, onCancel }) {
                 name="preferred_language"
                 value={preferredLanguage}
                 onChange={(e) => setPreferredLanguage(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 transition"
+                className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 transition"
               >
                 {VOICE_LANGUAGES.map((lang) => (
                   <option key={lang.code} value={lang.code}>
@@ -315,10 +315,10 @@ export default function OnboardingModal({ session, onComplete, onCancel }) {
             <div>
               <label
                 htmlFor="onboard-gstin"
-                className="text-xs font-semibold text-slate-300 mb-1 flex items-center gap-1.5"
+                className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center gap-1.5"
               >
-                <FileBadge2 className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
-                GSTIN <span className="text-[10px] font-normal text-slate-500">(Optional)</span>
+                <FileBadge2 className="w-4 h-4 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+                GSTIN <span className="text-xs font-normal text-slate-500 dark:text-slate-400">(Optional)</span>
               </label>
               <input
                 id="onboard-gstin"
@@ -329,7 +329,7 @@ export default function OnboardingModal({ session, onComplete, onCancel }) {
                 placeholder="36AABCU9603R1ZM"
                 maxLength={15}
                 spellCheck={false}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white font-mono uppercase placeholder:normal-case placeholder:font-sans focus:outline-none focus:border-emerald-500 transition"
+                className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white font-mono uppercase placeholder:normal-case placeholder:font-sans placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-emerald-500 transition"
               />
             </div>
           </div>
@@ -340,11 +340,11 @@ export default function OnboardingModal({ session, onComplete, onCancel }) {
               type="submit"
               disabled={loading}
               pendingAnnouncement="Saving shop setup"
-              className="flex-1 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold py-2.5 px-4 rounded-xl text-xs transition shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+              className="flex-1 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold py-3 px-4 rounded-xl text-sm transition shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
             >
               {loading ? (
                 <>
-                  <RefreshCw className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                  <RefreshCw className="w-4 h-4 animate-spin" aria-hidden="true" />
                   <span>Saving Shop Setup...</span>
                 </>
               ) : (
@@ -356,7 +356,7 @@ export default function OnboardingModal({ session, onComplete, onCancel }) {
               <button
                 type="button"
                 onClick={onCancel}
-                className="px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs transition"
+                className="px-4 py-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-sm font-semibold transition"
               >
                 {session?.needs_onboarding ? 'Sign out' : 'Cancel'}
               </button>
@@ -364,7 +364,7 @@ export default function OnboardingModal({ session, onComplete, onCancel }) {
           </div>
         </form>
 
-        <div className="text-center pt-2 border-t border-slate-800/80 text-[11px] text-slate-500">
+        <div className="text-center pt-3 border-t border-slate-200 dark:border-slate-800/80 text-xs text-slate-500 dark:text-slate-400">
           Encrypted tenant storage • Multi-tenant isolation in PostgreSQL
         </div>
       </div>

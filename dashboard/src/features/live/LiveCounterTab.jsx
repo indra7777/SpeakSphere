@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Mic, MicOff, Send, CheckCircle2, XCircle, Share2, Download, AlertTriangle, Activity } from 'lucide-react';
 import { apiFetch } from '../../api/client';
+import { extractTransaction, confirmCandidate } from '../../api/dashboardApi';
 
 function encodePcm16Base64(float32Samples) {
   const buf = new ArrayBuffer(float32Samples.length * 2);
@@ -25,7 +26,7 @@ export default function LiveCounterTab({ session, inventory = [], onRefresh }) {
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
-      text: 'Tap the Mic Orb and speak a sale (e.g., "Ramesh ko 4 bags cement diya, ₹1200 UPI aur ₹800 udhaar"), or type below.',
+      text: 'Namaste! Mic Orb dabayein aur bikri bolein (jaise: "Ramesh ko 4 bags cement diya, ₹1200 UPI aur ₹800 udhaar"), ya neeche type karein.',
     },
   ]);
   const [candidate, setCandidate] = useState(null);
@@ -179,27 +180,37 @@ export default function LiveCounterTab({ session, inventory = [], onRefresh }) {
     if (!candidate) return;
     setSubmitting(true);
     try {
-      // Stage via /process and confirm if candidate_id returned, or record local preview confirmation
-      const res = await apiFetch('/api/v1/process', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          merchant_id: session?.merchant_id,
-          raw_text: candidate.raw_transcript || readback,
-          source_channel: 'LIVE_VOICE',
-        }),
+      const ext = await extractTransaction({
+        merchantId: session?.merchant_id,
+        businessName: session?.business_name,
+        demoText: candidate.raw_transcript || readback,
       });
-      if (res.ok) {
-        const data = await res.json();
+      const staged = ext?.staged_candidates?.[0];
+      if (staged?.candidate_id && staged.posting_status === 'PENDING_CONFIRMATION') {
+        const conf = await confirmCandidate(session?.merchant_id, staged.candidate_id);
+        const txnId = conf?.txn_id || staged.candidate_id;
         setCommitResult({
-          status: 'COMMITTED',
-          invoice_number: data?.invoice?.invoice_number || `INV-${Date.now().toString().slice(-6)}`,
-          txn_id: data?.txn_id || data?.candidate_id || 'staged',
-          pdf_url: data?.invoice?.download_url || null,
+          status: conf?.posting_status || 'COMMITTED',
+          invoice_number: conf?.invoice_number || `INV-${String(txnId).slice(0, 8).toUpperCase()}`,
+          txn_id: txnId,
+          pdf_url: conf?.txn_id
+            ? `/api/v1/dashboard/transactions/${encodeURIComponent(conf.txn_id)}/invoice`
+            : null,
         });
         onRefresh?.();
+      } else if (staged?.candidate_id) {
+        setCommitResult({
+          status: staged.posting_status || 'STAGED',
+          invoice_number: `PARCHA-${String(staged.candidate_id).slice(0, 8).toUpperCase()}`,
+          txn_id: staged.candidate_id,
+          pdf_url: null,
+        });
+        setMessages((prev) => [
+          ...prev,
+          { role: 'system', text: `Kacha Parcha mein save hua (${staged.posting_status}). Kacha Parcha tab se review karein.` },
+        ]);
+        onRefresh?.();
       } else {
-        // Graceful preview state if backend extraction key is absent locally
         setCommitResult({
           status: 'CONFIRMED_PREVIEW',
           invoice_number: `INV-${Date.now().toString().slice(-6)}`,
@@ -254,13 +265,13 @@ export default function LiveCounterTab({ session, inventory = [], onRefresh }) {
   const stockAfter = firstItem ? stockBefore - Number(firstItem.quantity || 0) : stockBefore;
 
   return (
-    <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
       {/* Column 1: Live Mic Orb & Telemetry */}
-      <div className="lg:col-span-3 bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col items-center justify-between space-y-4">
-        <div className="w-full flex items-center justify-between text-xs">
-          <span className="font-semibold text-slate-300">Voice Agent</span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[11px]">
-            <Activity className="w-3 h-3" />
+      <div className="lg:col-span-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col items-center justify-between space-y-4 shadow-sm">
+        <div className="w-full flex items-center justify-between text-sm">
+          <span className="font-bold text-slate-900 dark:text-white">Voice Munimji</span>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 text-xs font-semibold">
+            <Activity className="w-3.5 h-3.5" aria-hidden="true" />
             {wsMode === 'gemini_live' ? 'Gemini Live' : 'Local Ready'}
           </span>
         </div>
@@ -270,7 +281,7 @@ export default function LiveCounterTab({ session, inventory = [], onRefresh }) {
             type="button"
             onClick={toggleMic}
             aria-label={listening ? 'Stop voice capture' : 'Start voice capture'}
-            className={`h-28 w-28 rounded-full flex items-center justify-center transition-all shadow-2xl ${
+            className={`h-28 w-28 rounded-full flex items-center justify-center transition-all shadow-xl ${
               listening
                 ? 'bg-rose-500 hover:bg-rose-400 text-white ring-8 ring-rose-500/25 animate-pulse'
                 : 'bg-gradient-to-tr from-emerald-500 to-teal-400 hover:scale-105 text-slate-950 ring-8 ring-emerald-500/15'
@@ -278,45 +289,45 @@ export default function LiveCounterTab({ session, inventory = [], onRefresh }) {
           >
             {listening ? <MicOff className="w-10 h-10" /> : <Mic className="w-10 h-10" />}
           </button>
-          <p className="text-xs font-medium text-slate-300 text-center">
-            {listening ? 'Listening… Tap to finish turn' : 'Tap Mic Orb to speak'}
+          <p className="text-sm font-medium text-slate-700 dark:text-slate-200 text-center">
+            {listening ? 'Sun raha hoon… Tap to finish' : 'Mic Orb dabayein aur bolein'}
           </p>
           {latencyMs !== null && (
-            <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-slate-800 text-emerald-300 border border-slate-700">
+            <span className="text-xs font-mono px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-emerald-700 dark:text-emerald-300 border border-slate-200 dark:border-slate-700">
               Latency: {latencyMs} ms
             </span>
           )}
         </div>
 
         {micError && (
-          <div role="alert" className="w-full p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-200">
+          <div role="alert" className="w-full p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-800 dark:text-amber-200">
             {micError}
           </div>
         )}
 
-        <div className="w-full pt-3 border-t border-slate-800 text-[11px] text-slate-400 flex justify-between">
-          <span>Lang: {(session?.preferred_language || 'en').toUpperCase()}</span>
+        <div className="w-full pt-3 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 flex justify-between">
+          <span>Bhasha: {(session?.preferred_language || 'en').toUpperCase()}</span>
           <span>Status: {wsStatus}</span>
         </div>
       </div>
 
       {/* Column 2: Session Chat, Read-Back & Text Fallback */}
-      <div className="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between min-h-[420px]">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-          <h2 className="text-sm font-bold text-white">Session Conversation &amp; Read-Back</h2>
-          <span className="text-[11px] text-slate-400">Deterministic Gate</span>
+      <div className="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col justify-between min-h-[440px] shadow-sm">
+        <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+          <h2 className="text-base font-bold text-slate-900 dark:text-white">Galla Chat &amp; Read-Back</h2>
+          <span className="text-xs text-slate-500 dark:text-slate-400">3s Read-Back Gate</span>
         </div>
 
-        <div className="flex-1 overflow-y-auto py-4 space-y-3 max-h-[300px]">
+        <div className="flex-1 overflow-y-auto py-4 space-y-3 max-h-[320px]">
           {messages.map((m, idx) => (
             <div
               key={idx}
-              className={`p-3 rounded-xl text-xs leading-relaxed ${
+              className={`p-3.5 rounded-xl text-sm leading-relaxed ${
                 m.role === 'user'
-                  ? 'bg-emerald-500/15 border border-emerald-500/30 text-emerald-100 ml-6'
+                  ? 'bg-emerald-500/15 border border-emerald-500/30 text-slate-900 dark:text-emerald-100 ml-6'
                   : m.role === 'system'
-                  ? 'bg-amber-500/10 border border-amber-500/30 text-amber-200'
-                  : 'bg-slate-950/70 border border-slate-800 text-slate-200 mr-6'
+                  ? 'bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-200'
+                  : 'bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 mr-6'
               }`}
             >
               {m.text}
@@ -325,98 +336,115 @@ export default function LiveCounterTab({ session, inventory = [], onRefresh }) {
         </div>
 
         {candidate && !commitResult && (
-          <div className="mb-3 p-3 rounded-xl bg-slate-950 border border-emerald-500/40 space-y-2">
-            <p className="text-xs font-semibold text-emerald-300">Spoken Read-Back Confirmation</p>
-            <p className="text-xs text-slate-200">{readback}</p>
+          <div className="mb-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-emerald-500/40 space-y-2.5">
+            <p className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+              Spoken Read-Back Confirmation
+            </p>
+            <p className="text-sm text-slate-800 dark:text-slate-200">{readback}</p>
             <div className="flex gap-2 pt-1">
               <button
                 type="button"
                 disabled={submitting}
                 onClick={handleConfirm}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-2 px-3 rounded-lg text-xs transition disabled:opacity-50"
+                className="flex-1 inline-flex items-center justify-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-2.5 px-3 rounded-xl text-sm transition disabled:opacity-50"
               >
                 <CheckCircle2 className="w-4 h-4" />
-                {submitting ? 'Committing…' : 'Confirm & Commit'}
+                {submitting ? 'Pakka ho raha hai…' : 'Pakka Karo (Commit)'}
               </button>
               <button
                 type="button"
                 onClick={() => { setCandidate(null); setReadback(''); }}
-                className="inline-flex items-center justify-center gap-1 bg-slate-800 hover:bg-slate-700 text-slate-200 py-2 px-3 rounded-lg text-xs transition"
+                className="inline-flex items-center justify-center gap-1 bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 py-2.5 px-3.5 rounded-xl text-sm transition"
               >
                 <XCircle className="w-4 h-4" />
-                Cancel
+                Radd Karo
               </button>
             </div>
           </div>
         )}
 
-        <form onSubmit={handleSendText} className="flex gap-2 pt-2 border-t border-slate-800">
+        <form onSubmit={handleSendText} className="flex gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
           <input
+            id="galla-text-input"
+            name="galla_text"
             type="text"
+            aria-label="Type sale or stock entry"
             value={textInput}
             onChange={(e) => setTextInput(e.target.value)}
-            placeholder='Type fallback (e.g. "Ramesh ko 4 bags cement diya, 1200 UPI 800 udhaar")'
-            className="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-500"
+            placeholder='Likh kar bolein (e.g. "Ramesh ko 4 bags cement diya, 1200 UPI 800 udhaar")'
+            className="flex-1 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-emerald-500"
           />
           <button
             type="submit"
-            className="px-3 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl text-xs inline-flex items-center gap-1 transition"
+            className="px-4 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl text-sm inline-flex items-center gap-1.5 transition"
           >
-            <Send className="w-3.5 h-3.5" />
-            Send
+            <Send className="w-4 h-4" />
+            Bhejo
           </button>
         </form>
       </div>
 
       {/* Column 3: Live Invoice & Stock Reflection Preview */}
-      <div className="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-          <h2 className="text-sm font-bold text-white">Live Invoice &amp; Stock Preview</h2>
-          <span className="text-[11px] text-slate-400">Basic Invoice</span>
+      <div className="lg:col-span-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col justify-between space-y-4 shadow-sm">
+        <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+          <h2 className="text-base font-bold text-slate-900 dark:text-white">Pakka Bill &amp; Stock Preview</h2>
+          <span className="text-xs text-slate-500 dark:text-slate-400">Live Parcha</span>
         </div>
 
         {!candidate ? (
-          <div className="flex-1 grid place-items-center text-center text-xs text-slate-500 py-12">
-            Speak or type a transaction to preview line items, split payments, and stock impact here.
+          <div className="flex-1 grid place-items-center text-center text-sm text-slate-500 dark:text-slate-400 py-12 px-4">
+            Bikri bolein ya type karein — yahan turant bill aur godown stock ka asar dikhega.
           </div>
         ) : (
           <div className="flex-1 space-y-4">
-            <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-2 text-xs">
+            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2.5 text-sm">
               <div className="flex justify-between">
-                <span className="text-slate-400">Party</span>
-                <span className="font-semibold text-white">{candidate.buyer_name || 'Cash Customer'}</span>
+                <span className="text-slate-500 dark:text-slate-400">Party</span>
+                <span className="font-semibold text-slate-900 dark:text-white">
+                  {candidate.buyer_name || 'Nagad Grahak'}
+                </span>
               </div>
               {candidate.items?.map((it, i) => (
-                <div key={i} className="flex justify-between">
-                  <span className="text-slate-300">
+                <div key={i} className="flex justify-between gap-2">
+                  <span className="text-slate-700 dark:text-slate-300">
                     {it.item_name} ({it.variant_label || 'Standard'}) × {it.quantity} {it.unit}
                   </span>
-                  <span className="font-mono text-white">₹{it.line_total ?? 0}</span>
+                  <span className="font-mono font-semibold text-slate-900 dark:text-white">
+                    ₹{it.line_total ?? 0}
+                  </span>
                 </div>
               ))}
-              <div className="pt-2 border-t border-slate-800 flex justify-between font-bold text-sm">
-                <span className="text-slate-300">Total</span>
-                <span className="text-emerald-400">₹{candidate.total_amount ?? 0}</span>
+              <div className="pt-2.5 border-t border-slate-200 dark:border-slate-800 flex justify-between font-bold text-base">
+                <span className="text-slate-700 dark:text-slate-300">Kul Rakam</span>
+                <span className="font-mono text-emerald-600 dark:text-emerald-400">
+                  ₹{candidate.total_amount ?? 0}
+                </span>
               </div>
-              <div className="flex flex-wrap gap-1.5 pt-1 text-[11px]">
-                <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-200">Cash: ₹{candidate.cash_amount ?? 0}</span>
-                <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-200">UPI: ₹{candidate.online_amount ?? 0}</span>
-                <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300">Udhaar: ₹{candidate.credit_amount ?? 0}</span>
+              <div className="flex flex-wrap gap-2 pt-1 text-xs">
+                <span className="px-2.5 py-1 rounded-lg bg-slate-200/70 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-mono">
+                  Nagad: ₹{candidate.cash_amount ?? 0}
+                </span>
+                <span className="px-2.5 py-1 rounded-lg bg-slate-200/70 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-mono">
+                  UPI: ₹{candidate.online_amount ?? 0}
+                </span>
+                <span className="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-800 dark:text-amber-300 font-mono">
+                  Udhaar: ₹{candidate.credit_amount ?? 0}
+                </span>
               </div>
             </div>
 
             {firstItem && (
-              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5 text-xs">
+              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2 text-sm">
                 <div className="flex justify-between items-center">
-                  <span className="text-slate-400">Live Stock Reflection</span>
-                  <span className="font-mono text-slate-200">
+                  <span className="text-slate-600 dark:text-slate-400">Godown Stock Asar</span>
+                  <span className="font-mono font-semibold text-slate-900 dark:text-slate-200">
                     {stockBefore} → {stockAfter} {firstItem.unit || 'pcs'}
                   </span>
                 </div>
                 {stockAfter < 0 && (
-                  <div className="flex items-center gap-1.5 text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg px-2.5 py-1.5">
-                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                    <span>Negative stock ({stockAfter}) — Log Purchase Later</span>
+                  <div className="flex items-center gap-1.5 text-xs text-amber-800 dark:text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg px-2.5 py-1.5">
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
+                    <span>Stock kam hai ({stockAfter}) — Baad mein maal darj karein</span>
                   </div>
                 )}
               </div>
@@ -425,27 +453,31 @@ export default function LiveCounterTab({ session, inventory = [], onRefresh }) {
         )}
 
         {commitResult && (
-          <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 space-y-2.5">
-            <div className="flex justify-between items-center text-xs">
-              <span className="font-bold text-emerald-300">Committed: {commitResult.invoice_number}</span>
-              <span className="text-[11px] text-emerald-400">{commitResult.status}</span>
+          <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 space-y-3">
+            <div className="flex justify-between items-center text-sm">
+              <span className="font-bold text-emerald-700 dark:text-emerald-300">
+                Pakka Hua: {commitResult.invoice_number}
+              </span>
+              <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                {commitResult.status}
+              </span>
             </div>
             <div className="flex gap-2">
               <button
                 type="button"
                 onClick={handleShareInvoice}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-2 px-3 rounded-lg text-xs transition"
+                className="flex-1 inline-flex items-center justify-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-2.5 px-3 rounded-xl text-sm transition"
               >
-                <Share2 className="w-3.5 h-3.5" />
-                Share Invoice
+                <Share2 className="w-4 h-4" />
+                Bill Share Karein
               </button>
               <button
                 type="button"
                 onClick={handleShareInvoice}
-                className="inline-flex items-center justify-center gap-1 bg-slate-800 hover:bg-slate-700 text-slate-200 py-2 px-3 rounded-lg text-xs transition"
+                className="inline-flex items-center justify-center gap-1.5 bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 py-2.5 px-3.5 rounded-xl text-sm transition"
                 title="Download Invoice"
               >
-                <Download className="w-3.5 h-3.5" />
+                <Download className="w-4 h-4" />
                 PDF
               </button>
             </div>

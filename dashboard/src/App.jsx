@@ -23,10 +23,12 @@ import {
 
 import Header from './components/layout/Header';
 import Footer from './components/layout/Footer';
+import SettingsModal from './components/layout/SettingsModal';
 import AlertBanner from './components/common/AlertBanner';
 import LandingView from './components/auth/LandingView';
 import LoginView from './components/auth/LoginView';
 import OnboardingModal from './components/auth/OnboardingModal';
+import { useThemePreference } from './utils/theme';
 
 import OverviewTab from './features/overview/OverviewTab';
 import CandidatesTab from './features/candidates/CandidatesTab';
@@ -40,6 +42,8 @@ export default function App() {
   const [loginError, setLoginError] = useState('');
   const [googleClientId, setGoogleClientId] = useState('');
   const [showProfileModal, setShowProfileModal] = useState(false);
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
+  useThemePreference();
   const [authView, setAuthView] = useState(() =>
     typeof window !== 'undefined' && window.location.hash === '#signin' ? 'signin' : 'landing'
   );
@@ -271,30 +275,43 @@ export default function App() {
 
   // If not logged in, render Landing or Sign-In view
   if (!session) {
-    if (authView === 'landing') {
-      return (
-        <LandingView
-          onGoToSignIn={() => setAuthView('signin')}
-          onDemoSandbox={handleDemoSandbox}
-        />
-      );
-    }
     return (
-      <LoginView
-        googleClientId={googleClientId}
-        selectedLanguage={selectedLanguage.code}
-        onSelectLanguage={(lang) => setSelectedLanguage({ code: lang.code, script: lang.script })}
-        onGoogleLogin={handleGoogleLogin}
-        onDemoSandbox={handleDemoSandbox}
-        onDemoLogin={handleDemoLogin}
-        onBackToLanding={() => setAuthView('landing')}
-        loginError={loginError}
-      />
+      <>
+        {showSettingsModal && (
+          <SettingsModal onClose={() => setShowSettingsModal(false)} />
+        )}
+        {authView === 'landing' ? (
+          <LandingView
+            onGoToSignIn={() => setAuthView('signin')}
+            onDemoSandbox={handleDemoSandbox}
+            onOpenSettings={() => setShowSettingsModal(true)}
+          />
+        ) : (
+          <LoginView
+            googleClientId={googleClientId}
+            selectedLanguage={selectedLanguage.code}
+            onSelectLanguage={(lang) => setSelectedLanguage({ code: lang.code, script: lang.script })}
+            onGoogleLogin={handleGoogleLogin}
+            onDemoSandbox={handleDemoSandbox}
+            onDemoLogin={handleDemoLogin}
+            onBackToLanding={() => setAuthView('landing')}
+            onOpenSettings={() => setShowSettingsModal(true)}
+            loginError={loginError}
+          />
+        )}
+      </>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col font-sans">
+      {showSettingsModal && (
+        <SettingsModal
+          onClose={() => setShowSettingsModal(false)}
+          showShopProfile
+          onOpenShopProfile={() => setShowProfileModal(true)}
+        />
+      )}
       {/* Post-OAuth Onboarding Modal or Settings Modal */}
       {(session.needs_onboarding || showProfileModal) && (
         <OnboardingModal
@@ -313,6 +330,7 @@ export default function App() {
         onRefresh={() => fetchDashboardData()}
         onLogout={handleLogout}
         onOpenProfile={() => setShowProfileModal(true)}
+        onOpenSettings={() => setShowSettingsModal(true)}
       />
 
       {/* Global Alert Notification Banner */}
