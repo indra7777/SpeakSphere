@@ -16,16 +16,38 @@ export async function fetchAuthConfig() {
   return null;
 }
 
-export async function loginWithGoogle(credential) {
+export async function loginWithGoogle(credential, prefs = {}) {
   const res = await fetch('/api/v1/auth/google', {
     method: 'POST',
     credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ credential }),
+    body: JSON.stringify({
+      credential,
+      preferred_language: prefs.preferred_language || 'en',
+      script_preference: prefs.script_preference || 'Latin',
+    }),
   });
   const data = await res.json();
   if (!res.ok) {
     throw new Error(data.detail || 'Google sign-in failed');
+  }
+  if (data.csrf_token) setCsrfToken(data.csrf_token);
+  return data;
+}
+
+export async function loginWithDemoSandbox(prefs = {}) {
+  const res = await fetch('/api/v1/auth/demo-sandbox', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      preferred_language: prefs.preferred_language || 'en',
+      script_preference: prefs.script_preference || 'Latin',
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.detail || 'Demo sandbox entry failed');
   }
   if (data.csrf_token) setCsrfToken(data.csrf_token);
   return data;

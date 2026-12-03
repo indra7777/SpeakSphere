@@ -24,6 +24,14 @@ def get_db():
     return PostgresDatabase()
 
 
+def _actor_id(merchant, actor=None):
+    if actor:
+        return str(actor)
+    if merchant.get("google_sub"):
+        return f"google:{merchant['google_sub']}"
+    return merchant.get("phone_e164") or merchant.get("owner_email") or str(merchant["id"])
+
+
 def _merchant(conn, merchant_id, actor=None, lock=False):
     suffix = " FOR UPDATE" if lock else ""
     row = conn.execute(
@@ -31,7 +39,15 @@ def _merchant(conn, merchant_id, actor=None, lock=False):
     ).fetchone()
     if not row:
         raise MerchantNotFoundError("Approved merchant unavailable")
-    if actor is not None and actor not in (str(row["id"]), row["phone_e164"]):
+    allowed_actors = {
+        str(row["id"]),
+        row.get("phone_e164"),
+        row.get("owner_email"),
+        f"google:{row['google_sub']}" if row.get("google_sub") else None,
+        "demo_sandbox" if (row.get("is_demo_sandbox") or str(row["id"]) == "00000000-0000-0000-0000-000000000001") else None,
+    }
+    allowed_actors.discard(None)
+    if actor is not None and actor not in allowed_actors:
         from app.services.whatsapp_identity import resolve_phone
         resolved = resolve_phone(actor)
         if resolved and str(resolved) == str(row["id"]):
@@ -41,16 +57,18 @@ def _merchant(conn, merchant_id, actor=None, lock=False):
 
 
 def _source(
-    conn, merchant, event_id, channel="WHATSAPP", message_type="text", payload=None
+    conn, merchant, event_id, channel="DASHBOARD", message_type="text", payload=None, actor=None
 ):
+    actor_val = _actor_id(merchant, actor)
     row = conn.execute(
         """INSERT INTO workflow_messages
-        (merchant_id,sender_phone,source_channel,external_message_id,message_type,source_payload)
-        VALUES(%s,%s,%s,%s,%s,%s)
+        (merchant_id,sender_phone,sender_actor_id,source_channel,external_message_id,message_type,source_payload)
+        VALUES(%s,%s,%s,%s,%s,%s,%s)
         ON CONFLICT (merchant_id,source_channel,external_message_id) DO NOTHING RETURNING id""",
         (
             merchant["id"],
-            merchant["phone_e164"],
+            merchant.get("phone_e164"),
+            actor_val,
             channel.upper(),
             event_id,
             message_type,
@@ -252,17 +270,58 @@ def review_candidate(
             )
         row = conn.execute(
             """UPDATE transaction_candidates SET extracted_snapshot=%s,revision=revision+1,
-            posting_status=%s,latest_review_note=%s,reviewed_by_phone=%s WHERE merchant_id=%s AND id=%s RETURNING *""",
+            posting_status=%s,latest_review_note=%s,reviewed_by_phone=%s,reviewed_by_actor_id=%s
+            WHERE merchant_id=%s AND id=%s RETURNING *""",
             (
                 Jsonb(tx.model_dump(mode="json")),
                 posting.value,
                 review_note,
-                merchant["phone_e164"],
+                merchant.get("phone_e164"),
+                _actor_id(merchant, reviewed_by),
                 merchant_id,
                 candidate_id,
             ),
         ).fetchone()
         return _staged(row, str(row["source_message_id"]))
+
+
+def _resolve_or_create_variant(conn, merchant_id, product, line, *, preview=False):
+    """Resolve matching product_variant or create a default/labeled variant on commit."""
+    variants = conn.execute(
+        "SELECT * FROM product_variants WHERE merchant_id=%s AND product_id=%s AND is_active ORDER BY is_default DESC, created_at ASC",
+        (merchant_id, product["id"]),
+    ).fetchall()
+    requested_vid = getattr(line, "variant_id", None)
+    requested_label = getattr(line, "variant_label", None)
+    if requested_vid:
+        for v in variants:
+            if str(v["id"]) == str(requested_vid):
+                return v
+    if requested_label:
+        norm_label = rules._norm(requested_label)
+        for v in variants:
+            if rules._norm(v["variant_label"]) == norm_label or any(
+                rules._norm(a) == norm_label for a in (v.get("aliases") or [])
+            ):
+                return v
+    # Price-anchored auto-match when multiple variants exist
+    if variants and line.unit_price is not None:
+        for v in variants:
+            if v.get("list_price") is not None and Decimal(str(v["list_price"])) == Decimal(str(line.unit_price)):
+                return v
+    if variants:
+        return variants[0]
+    if preview:
+        return None
+    label = (requested_label or "Standard").strip() or "Standard"
+    vcode = f"{product['sku_code']}-{uuid5(NAMESPACE_URL, rules._norm(label)).hex[:8]}"
+    return conn.execute(
+        """INSERT INTO product_variants
+        (merchant_id, product_id, variant_code, variant_label, unit, list_price, is_default, is_active)
+        VALUES (%s, %s, %s, %s, %s, %s, true, true)
+        ON CONFLICT (merchant_id, product_id, variant_label) DO UPDATE SET is_active=true RETURNING *""",
+        (merchant_id, product["id"], vcode, label, product["unit"], line.unit_price or Decimal("0")),
+    ).fetchone()
 
 
 def _catalog(conn, merchant_id, plan, *, preview=False):
@@ -279,7 +338,7 @@ def _catalog(conn, merchant_id, plan, *, preview=False):
                 line.item_name, products, ("item_name", "aliases", "sku_code"), "product"
             )
         except rules._Hold as h:
-            if "not auto-creating" in str(h) and plan.kind == "stock_added":
+            if "not auto-creating" in str(h) and plan.kind in ("stock_added", "sale"):
                 if preview:
                     continue
                 sku_code = f"SKU-{uuid5(NAMESPACE_URL, rules._norm(line.item_name)).hex[:20]}"
@@ -299,7 +358,8 @@ def _catalog(conn, merchant_id, plan, *, preview=False):
             products[key]["unit"]
         ):
             raise rules._Hold("Item unit differs from catalog")
-        resolved[line.item_name] = products[key]
+        variant = _resolve_or_create_variant(conn, merchant_id, products[key], line, preview=preview)
+        resolved[line.item_name] = {**products[key], "variant": variant}
     party = None
     if plan.party_name:
         rows = conn.execute(
@@ -330,27 +390,32 @@ def _catalog(conn, merchant_id, plan, *, preview=False):
 def _inventory_deltas(plan, products):
     deltas = {}
     for line in plan.lines:
-        pid = str(products[line.item_name]["id"])
+        p = products[line.item_name]
+        pid = str(p["id"])
+        vid = str(p["variant"]["id"]) if p.get("variant") else None
+        key = (pid, vid)
         delta = -line.quantity if plan.kind == "sale" else line.quantity
-        deltas[pid] = deltas.get(pid, Decimal(0)) + delta
+        deltas[key] = deltas.get(key, Decimal(0)) + delta
     return deltas
 
 
 def _sale_stock_holds(conn, merchant, deltas):
+    # Under WARN_ALLOW ("Sell First, Log Purchase Later"), negative stock is permitted with a UI warning.
+    if merchant["stock_policy"] == "WARN_ALLOW":
+        return []
+    product_ids = list({pid for pid, _ in deltas})
     levels = {
         str(row["product_id"]): row["quantity_on_hand"]
         for row in conn.execute(
             """SELECT product_id, sum(quantity_delta) AS quantity_on_hand
             FROM inventory_movements WHERE merchant_id=%s AND product_id=ANY(%s::uuid[])
             GROUP BY product_id HAVING bool_or(quantity_delta>0)""",
-            (merchant["id"], list(deltas)),
+            (merchant["id"], product_ids),
         ).fetchall()
     }
-    if any(pid not in levels for pid in deltas):
+    if any(pid not in levels for pid, _ in deltas):
         return ["Stock not recorded for this item"]
-    if merchant["stock_policy"] != "WARN_ALLOW" and any(
-        levels[pid] + delta < 0 for pid, delta in deltas.items()
-    ):
+    if any(levels[pid] + delta < 0 for (pid, _), delta in deltas.items()):
         return ["Insufficient stock"]
     return []
 
@@ -458,17 +523,20 @@ def _confirm_and_commit(
                 raise rules.HeldForReviewError(
                     ["Repayment exceeds outstanding receivable"]
                 )
-        channel = "DASHBOARD" if request_id.startswith("dashboard:") else "WHATSAPP"
-        source = _source(conn, merchant, request_id, channel, "interactive_button")
+        channel = "DASHBOARD" if request_id.startswith("dashboard:") else "LIVE_VOICE"
+        actor_val = _actor_id(merchant, confirmed_by)
+        source = _source(conn, merchant, request_id, channel, "interactive_button", actor=actor_val)
         decision = conn.execute(
             """INSERT INTO confirmations(merchant_id,candidate_id,source_message_id,request_id,
-            action,actor_phone,candidate_revision,expected_snapshot_sha256) VALUES(%s,%s,%s,%s,'CONFIRM',%s,%s,%s) RETURNING id""",
+            action,actor_phone,actor_id,candidate_revision,expected_snapshot_sha256)
+            VALUES(%s,%s,%s,%s,'CONFIRM',%s,%s,%s,%s) RETURNING id""",
             (
                 merchant_id,
                 candidate_id,
                 source,
                 request_id,
-                merchant["phone_e164"],
+                merchant.get("phone_e164"),
+                actor_val,
                 candidate["revision"],
                 candidate["snapshot_sha256"],
             ),
@@ -508,27 +576,35 @@ def _confirm_and_commit(
         tid = row["id"]
         for line in plan.lines:
             p = products[line.item_name]
+            v = p.get("variant")
+            vid = v["id"] if v else None
+            list_p = v["list_price"] if v and v.get("list_price") is not None else line.unit_price
             conn.execute(
-                """INSERT INTO transaction_items(merchant_id,transaction_id,product_id,item_description,quantity,unit,unit_price)
-                VALUES(%s,%s,%s,%s,%s,%s,%s)""",
+                """INSERT INTO transaction_items
+                (merchant_id,transaction_id,product_id,variant_id,item_description,quantity,unit,unit_price,list_price,billed_price)
+                VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
                 (
                     merchant_id,
                     tid,
                     p["id"],
+                    vid,
                     line.item_name,
                     line.quantity,
                     line.unit or p["unit"],
                     line.unit_price,
+                    list_p,
+                    line.unit_price,
                 ),
             )
-        for pid, delta in deltas.items():
+        for (pid, vid), delta in deltas.items():
             conn.execute(
-                """INSERT INTO inventory_movements(merchant_id,transaction_id,product_id,movement_type,quantity_delta)
-                VALUES(%s,%s,%s,%s,%s)""",
+                """INSERT INTO inventory_movements(merchant_id,transaction_id,product_id,variant_id,movement_type,quantity_delta)
+                VALUES(%s,%s,%s,%s,%s,%s)""",
                 (
                     merchant_id,
                     tid,
                     pid,
+                    vid,
                     "SALE_DEDUCT" if plan.kind == "sale" else "PRODUCTION_ADD",
                     delta,
                 ),
@@ -635,6 +711,17 @@ def _confirm_and_commit(
                     plan.credit,
                 ),
             )
+        # Record durable committed event for async PDF/PubSub workers
+        conn.execute(
+            """INSERT INTO committed_event_outbox(merchant_id, transaction_id, event_type, payload)
+            VALUES(%s, %s, 'TRANSACTION_COMMITTED', %s)
+            ON CONFLICT (merchant_id, transaction_id, event_type) DO NOTHING""",
+            (
+                merchant_id,
+                tid,
+                Jsonb({"transaction_id": str(tid), "intent": plan.intent.value}),
+            ),
+        )
         # Force DB deferred checks before building a successful API result.
         conn.execute("SET CONSTRAINTS ALL IMMEDIATE")
         result = _commit_result(conn, row)
@@ -642,12 +729,13 @@ def _confirm_and_commit(
             "SELECT product_id,quantity_on_hand FROM inventory_balances WHERE merchant_id=%s",
             (merchant_id,),
         ).fetchall()
+        delta_pids = {pid for pid, _ in deltas}
         payload = {
             "commit_result": result.model_dump(mode="json"),
             "inventory_balance": {
                 str(r["product_id"]): str(r["quantity_on_hand"])
                 for r in actual_levels
-                if str(r["product_id"]) in deltas
+                if str(r["product_id"]) in delta_pids
             },
         }
         conn.execute(
@@ -697,16 +785,18 @@ def cancel_candidate(
                 posting_status="CANCELLED",
             )
         event = confirmation_request_id or f"cancel:{candidate_id}"
-        source = _source(conn, merchant, event, "DASHBOARD", "interactive_button")
+        actor_val = _actor_id(merchant, cancelled_by)
+        source = _source(conn, merchant, event, "DASHBOARD", "interactive_button", actor=actor_val)
         conn.execute(
             """INSERT INTO confirmations(merchant_id,candidate_id,source_message_id,request_id,action,
-            actor_phone,candidate_revision,expected_snapshot_sha256) VALUES(%s,%s,%s,%s,'CANCEL',%s,%s,%s)""",
+            actor_phone,actor_id,candidate_revision,expected_snapshot_sha256) VALUES(%s,%s,%s,%s,'CANCEL',%s,%s,%s,%s)""",
             (
                 merchant_id,
                 candidate_id,
                 source,
                 event,
-                merchant["phone_e164"],
+                merchant.get("phone_e164"),
+                actor_val,
                 row["revision"],
                 row["snapshot_sha256"],
             ),

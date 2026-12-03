@@ -20,14 +20,19 @@ class PaymentStatus(str, Enum):
 
 class LineItem(BaseModel):
     item_name: str = Field(description="Name or description of the product/item")
+    variant_id: Optional[str] = Field(default=None, description="Resolved product_variants.id UUID if matched")
+    variant_label: Optional[str] = Field(default=None, description="Variant label e.g. 'Standard', 'Heavy Cotton', '50kg Bag'")
     quantity: Optional[float] = Field(default=None, description="Number of items or amount")
     unit: Optional[str] = Field(default=None, description="Pieces, kg, bags, boxes, metres, packet, etc.")
     unit_price: Optional[float] = Field(default=None, description="Price per unit")
+    list_price: Optional[float] = Field(default=None, description="Catalog list price before bargaining/discount")
+    billed_price: Optional[float] = Field(default=None, description="Actual billed unit price after discount")
     unit_price_source: Optional[Literal["extracted", "derived"]] = Field(
         default="extracted",
         description="'extracted' if the user/document stated it directly, 'derived' if calculated from line_total / quantity"
     )
     line_total: Optional[float] = Field(default=None, description="Total amount for this specific line item")
+    stock_warning: Optional[str] = Field(default=None, description="Warning if sale moves variant stock below zero")
 
 class PaymentRecord(BaseModel):
     method: str = Field(description="Actual payment method used: cash, upi, bank_transfer, cheque, card, unknown (never credit/udhaar)")
@@ -92,6 +97,8 @@ class ExtractionResponse(BaseModel):
 
 class ProcessedInputPayload(BaseModel):
     merchant_id: str
+    actor_id: Optional[str] = None
+    source_channel: str = "DASHBOARD"
     message_id: Optional[str] = None
     idempotency_key: str
     is_duplicate: bool = False

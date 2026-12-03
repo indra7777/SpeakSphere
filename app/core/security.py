@@ -38,6 +38,7 @@ def normalize_phone(phone: str) -> str:
 @dataclass(frozen=True)
 class SessionIdentity:
     merchant_id: str
+    actor_id: str | None = None
 
 
 def _same(a, b):
@@ -67,7 +68,8 @@ def dashboard_identity(request: Request) -> SessionIdentity:
         _origin(request)
         if not _same(request.headers.get("x-csrf-token"), request.session.get("csrf_token")):
             raise HTTPException(403, "Invalid CSRF token")
-    return SessionIdentity(merchant)
+    actor = request.session.get("actor_id") or request.session.get("user_email") or str(merchant)
+    return SessionIdentity(merchant, actor_id=actor)
 
 
 def require_service(request: Request):
@@ -83,12 +85,26 @@ class LoginRequest(BaseModel):
 
 class GoogleLoginRequest(BaseModel):
     credential: str
+    preferred_language: str = "en"
+    script_preference: str = "Latin"
 
 
 class OnboardRequest(BaseModel):
     name: str
-    phone_number: str
+    phone_number: str | None = None
     business_name: str
+    preferred_language: str = "en"
+    script_preference: str = "Latin"
+
+
+class PreferencesRequest(BaseModel):
+    preferred_language: str
+    script_preference: str = "Latin"
+
+
+class DemoSandboxRequest(BaseModel):
+    preferred_language: str = "en"
+    script_preference: str = "Latin"
 
 
 @router.get("/config")
@@ -124,16 +140,19 @@ def google_login(payload: GoogleLoginRequest, request: Request):
             raise error from None
 
     email = id_info.get("email")
+    google_sub = id_info.get("sub")
     name = id_info.get("name") or (email.split("@")[0] if email else "Merchant")
     picture = id_info.get("picture", "")
+    preferred_language = (payload.preferred_language or "en").strip() or "en"
+    script_preference = (payload.script_preference or "Latin").strip() or "Latin"
 
-    if not email:
-        raise HTTPException(400, "Google account has no associated email")
+    if not email and not google_sub:
+        raise HTTPException(400, "Google account has no associated subject or email")
 
     merchant_id = None
     business_name = None
     phone_number = None
-    needs_onboarding = True
+    needs_onboarding = False
 
     DEMO_MERCHANT_ID = "00000000-0000-0000-0000-000000000001"
     if settings.is_production and (
@@ -150,16 +169,23 @@ def google_login(payload: GoogleLoginRequest, request: Request):
         db = PostgresDatabase()
         try:
             with psycopg.connect(db.dsn, connect_timeout=5) as conn:
-                # 1. Query for an existing merchant owned by this Google email
-                row = conn.execute(
-                    "SELECT id, business_name, phone_e164, tax_address FROM merchants WHERE owner_email = %s LIMIT 1",
-                    (email,)
-                ).fetchone()
+                row = None
+                if google_sub:
+                    row = conn.execute(
+                        "SELECT id, business_name, phone_e164, tax_address, preferred_language, script_preference "
+                        "FROM merchants WHERE google_sub = %s LIMIT 1",
+                        (google_sub,)
+                    ).fetchone()
+                if not row and email:
+                    row = conn.execute(
+                        "SELECT id, business_name, phone_e164, tax_address, preferred_language, script_preference "
+                        "FROM merchants WHERE owner_email = %s LIMIT 1",
+                        (email,)
+                    ).fetchone()
 
-                # If the demo merchant was previously mistakenly linked to this email, unlink it
                 if row and str(row[0]) == DEMO_MERCHANT_ID:
                     conn.execute(
-                        "UPDATE merchants SET owner_email = NULL, owner_name = 'Demo Merchant' WHERE id = %s",
+                        "UPDATE merchants SET owner_email = NULL, google_sub = NULL, owner_name = 'Demo Merchant' WHERE id = %s",
                         (DEMO_MERCHANT_ID,)
                     )
                     conn.commit()
@@ -168,53 +194,71 @@ def google_login(payload: GoogleLoginRequest, request: Request):
                 tax_data = row[3] if row and isinstance(row[3], dict) else {}
                 if not picture and tax_data.get("picture"):
                     picture = tax_data["picture"]
-                updated_tax = {**tax_data, "picture": picture} if picture else tax_data
-                tax_json = json.dumps(updated_tax) if updated_tax else None
+                updated_tax = {**tax_data, "picture": picture, "onboarded": True} if picture else {**tax_data, "onboarded": True}
+                tax_json = json.dumps(updated_tax)
 
                 if row:
                     merchant_id = str(row[0])
                     business_name = row[1]
                     phone_number = str(row[2]) if row[2] else None
+                    preferred_language = row[4] or preferred_language
+                    script_preference = row[5] or script_preference
                     conn.execute(
-                        "UPDATE merchants SET owner_name = %s, tax_address = %s WHERE id = %s",
-                        (name, tax_json, merchant_id)
+                        "UPDATE merchants SET google_sub = COALESCE(google_sub, %s), owner_email = COALESCE(owner_email, %s), "
+                        "owner_name = %s, tax_address = %s WHERE id = %s",
+                        (google_sub, email, name, tax_json, merchant_id)
                     )
                     conn.commit()
-                    # Check if the user has completed explicit onboarding
-                    is_onboarded = bool(tax_data.get("onboarded", False))
-                    has_valid_phone = bool(phone_number and not phone_number.startswith("+910000"))
-                    has_biz_name = bool(business_name and "Business" not in business_name)
-                    if is_onboarded and has_valid_phone:
-                        needs_onboarding = False
-                    else:
-                        needs_onboarding = True
                 else:
-                    # New user from Google Sign In: prompt for mobile number and business name
-                    needs_onboarding = True
+                    # 1-Tap Google Sign-In: auto-provision merchant immediately with zero-friction blank start
+                    merchant_id = str(uuid4())
+                    business_name = f"{name}'s Shop"
+                    conn.execute(
+                        """INSERT INTO merchants
+                        (id, google_sub, is_approved, business_name, owner_name, owner_email,
+                         preferred_language, script_preference, stock_policy, tax_address)
+                        VALUES (%s, %s, true, %s, %s, %s, %s, %s, 'WARN_ALLOW', %s)""",
+                        (merchant_id, google_sub, business_name, name, email,
+                         preferred_language, script_preference, tax_json)
+                    )
+                    conn.commit()
         except Exception as exc:
             raise unavailable(logger, "auth.merchant_lookup", exc,
                               "Merchant account lookup unavailable") from None
+    else:
+        merchant_id = str(uuid4())
+        business_name = f"{name}'s Shop"
 
+    actor_id = f"google:{google_sub}" if google_sub else (email or merchant_id)
     request.session.clear()
     csrf_token = secrets.token_urlsafe(32)
     request.session.update(
         merchant_id=str(merchant_id or ""),
-        user_email=email,
+        actor_id=actor_id,
+        google_sub=google_sub or "",
+        user_email=email or "",
         user_name=name,
         business_name=business_name or "",
         picture=picture or "",
         phone_number=phone_number or "",
+        preferred_language=preferred_language,
+        script_preference=script_preference,
+        is_demo_sandbox=False,
         needs_onboarding=needs_onboarding,
         csrf_token=csrf_token
     )
     return {
         "merchant_id": str(merchant_id or ""),
+        "actor_id": actor_id,
         "csrf_token": csrf_token,
-        "email": email,
+        "email": email or "",
         "name": name,
         "business_name": business_name or "",
         "picture": picture or "",
         "phone_number": phone_number or "",
+        "preferred_language": preferred_language,
+        "script_preference": script_preference,
+        "is_demo_sandbox": False,
         "needs_onboarding": needs_onboarding
     }
 
@@ -361,6 +405,69 @@ def login(payload: LoginRequest, request: Request):
     }
 
 
+@router.post("/demo-sandbox")
+def demo_sandbox(payload: DemoSandboxRequest, request: Request):
+    """1-Click Judge Demo Sandbox entry without password or WhatsApp setup."""
+    _origin(request)
+    request.session.clear()
+    merchant_id = settings.DASHBOARD_DEMO_MERCHANT_ID or "00000000-0000-0000-0000-000000000001"
+    csrf_token = secrets.token_urlsafe(32)
+    preferred_language = (payload.preferred_language or "en").strip() or "en"
+    script_preference = (payload.script_preference or "Latin").strip() or "Latin"
+    request.session.update(
+        merchant_id=merchant_id,
+        actor_id="demo_sandbox",
+        user_email="judge-demo@speaksphere.app",
+        user_name="Judge Demo",
+        business_name="Sri Balaji Textiles (Demo Sandbox)",
+        phone_number="",
+        preferred_language=preferred_language,
+        script_preference=script_preference,
+        is_demo_sandbox=True,
+        needs_onboarding=False,
+        csrf_token=csrf_token,
+    )
+    return {
+        "merchant_id": merchant_id,
+        "actor_id": "demo_sandbox",
+        "csrf_token": csrf_token,
+        "email": "judge-demo@speaksphere.app",
+        "name": "Judge Demo",
+        "business_name": "Sri Balaji Textiles (Demo Sandbox)",
+        "phone_number": "",
+        "preferred_language": preferred_language,
+        "script_preference": script_preference,
+        "is_demo_sandbox": True,
+        "needs_onboarding": False,
+    }
+
+
+@router.post("/preferences")
+def update_preferences(
+    payload: PreferencesRequest,
+    request: Request,
+    identity: SessionIdentity = Depends(dashboard_identity),
+):
+    preferred_language = (payload.preferred_language or "en").strip() or "en"
+    script_preference = (payload.script_preference or "Latin").strip() or "Latin"
+    request.session["preferred_language"] = preferred_language
+    request.session["script_preference"] = script_preference
+    if settings.DATABASE_BACKEND == "postgres" and settings.DATABASE_URL:
+        from app.services.postgres_db import PostgresDatabase
+        try:
+            with PostgresDatabase().transaction(identity.merchant_id) as conn:
+                conn.execute(
+                    "UPDATE merchants SET preferred_language = %s, script_preference = %s WHERE id = %s",
+                    (preferred_language, script_preference, identity.merchant_id),
+                )
+        except Exception as exc:
+            logger.warning("Could not persist language preference to Postgres: %s", exc)
+    return {
+        "preferred_language": preferred_language,
+        "script_preference": script_preference,
+    }
+
+
 @router.get("/session")
 def session(request: Request):
     user_email = request.session.get("user_email")
@@ -369,12 +476,16 @@ def session(request: Request):
         raise HTTPException(401, "Authentication required")
     return {
         "merchant_id": merchant_id or "",
+        "actor_id": request.session.get("actor_id") or user_email or merchant_id or "",
         "csrf_token": request.session.get("csrf_token"),
         "email": user_email or "",
         "name": request.session.get("user_name") or "",
         "business_name": request.session.get("business_name") or "",
         "picture": request.session.get("picture") or "",
         "phone_number": request.session.get("phone_number") or "",
+        "preferred_language": request.session.get("preferred_language") or "en",
+        "script_preference": request.session.get("script_preference") or "Latin",
+        "is_demo_sandbox": bool(request.session.get("is_demo_sandbox", False)),
         "needs_onboarding": bool(request.session.get("needs_onboarding", False))
     }
 
@@ -398,7 +509,7 @@ def install_security(app):
     logging.getLogger("uvicorn.access").addFilter(NoQueryAccessLog())
     logging.getLogger("httpx").setLevel(logging.WARNING)
     same_site = "strict" if (not settings.GOOGLE_CLIENT_ID and not settings.is_production) else "lax"
-    max_age = 3600 if not settings.GOOGLE_CLIENT_ID else 86400
+    max_age = 3600 if not settings.GOOGLE_CLIENT_ID else (30 * 86400)
     app.add_middleware(SessionMiddleware,
         secret_key=settings.DASHBOARD_SESSION_SECRET or secrets.token_urlsafe(48),
         session_cookie="speaksphere_session", max_age=max_age, same_site=same_site,

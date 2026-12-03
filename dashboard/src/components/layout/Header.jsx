@@ -19,6 +19,7 @@ export default function Header({
   onOpenProfile,
 }) {
   const tabs = [
+    { id: 'live', label: '🎙️ Live Counter' },
     { id: 'overview', label: 'Overview' },
     { id: 'candidates', label: 'Candidates' },
     { id: 'transactions', label: 'Transactions' },
@@ -65,20 +66,11 @@ export default function Header({
 
         {/* Action Controls & Navigation */}
         <div className="flex items-center space-x-1.5 sm:space-x-2.5 shrink-0 ml-auto">
-          {/* WhatsApp Direct Chat Redirect Button */}
-          <a
-            href={WHATSAPP_REDIRECT_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#25D366] hover:bg-[#20bd5a] text-slate-950 font-bold text-xs shadow-md shadow-[#25D366]/20 transition shrink-0"
-            title={`Chat directly on WhatsApp (${WHATSAPP_DISPLAY_NUMBER})`}
-          >
-            <WhatsAppIcon className="w-4 h-4 fill-slate-950 shrink-0" />
-            <span>WhatsApp</span>
-            <span className="hidden sm:inline text-[11px] font-medium text-slate-900">
-              • {WHATSAPP_DISPLAY_NUMBER}
+          {session?.is_demo_sandbox && (
+            <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[11px] font-semibold">
+              Judge Demo Sandbox
             </span>
-          </a>
+          )}
 
           {/* Database Refresh Button */}
           <button

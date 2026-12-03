@@ -4,6 +4,7 @@ import {
   fetchSession,
   fetchAuthConfig,
   loginWithGoogle,
+  loginWithDemoSandbox,
   loginWithDemo,
   onboardUser,
   logoutUser,
@@ -31,14 +32,16 @@ import CandidatesTab from './features/candidates/CandidatesTab';
 import TransactionsTab from './features/transactions/TransactionsTab';
 import InventoryTab from './features/inventory/InventoryTab';
 import ExtractorTab from './features/extractor/ExtractorTab';
+import LiveCounterTab from './features/live/LiveCounterTab';
 
 export default function App() {
   const [session, setSession] = useState(null);
   const [loginError, setLoginError] = useState('');
   const [googleClientId, setGoogleClientId] = useState('');
   const [showProfileModal, setShowProfileModal] = useState(false);
+  const [selectedLanguage, setSelectedLanguage] = useState({ code: 'en', script: 'Latin' });
 
-  const [activeTab, setActiveTab] = useState('overview');
+  const [activeTab, setActiveTab] = useState('live');
   const [summary, setSummary] = useState(null);
   const [inventory, setInventory] = useState([]);
   const [parties, setParties] = useState([]);
@@ -76,10 +79,27 @@ export default function App() {
   const handleGoogleLogin = async (credential) => {
     try {
       setLoginError('');
-      const userSession = await loginWithGoogle(credential);
+      const userSession = await loginWithGoogle(credential, {
+        preferred_language: selectedLanguage.code,
+        script_preference: selectedLanguage.script,
+      });
       setSession(userSession);
     } catch (err) {
       setLoginError(err.message || 'Google sign-in failed');
+    }
+  };
+
+  // 1-Click Judge Demo Sandbox handler
+  const handleDemoSandbox = async () => {
+    try {
+      setLoginError('');
+      const userSession = await loginWithDemoSandbox({
+        preferred_language: selectedLanguage.code,
+        script_preference: selectedLanguage.script,
+      });
+      setSession(userSession);
+    } catch (err) {
+      setLoginError(err.message || 'Judge Demo Sandbox failed');
     }
   };
 
@@ -250,7 +270,10 @@ export default function App() {
     return (
       <LoginView
         googleClientId={googleClientId}
+        selectedLanguage={selectedLanguage.code}
+        onSelectLanguage={(lang) => setSelectedLanguage({ code: lang.code, script: lang.script })}
         onGoogleLogin={handleGoogleLogin}
+        onDemoSandbox={handleDemoSandbox}
         onDemoLogin={handleDemoLogin}
         loginError={loginError}
       />
@@ -287,6 +310,14 @@ export default function App() {
 
       {/* Main Content View */}
       <main className="flex-1 p-3 sm:p-5 md:p-6 max-w-7xl w-full mx-auto space-y-4 sm:space-y-6">
+        {activeTab === 'live' && (
+          <LiveCounterTab
+            session={session}
+            inventory={inventory}
+            onRefresh={() => fetchDashboardData()}
+          />
+        )}
+
         {activeTab === 'overview' && (
           <OverviewTab
             summary={summary}

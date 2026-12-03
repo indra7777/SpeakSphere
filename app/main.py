@@ -26,13 +26,15 @@ def create_app() -> FastAPI:
     from app.core.security import install_security
     install_security(app)
 
-    # Root redirect to WhatsApp
+    # Root status endpoint (Dashboard-First architecture; no WhatsApp redirect)
     @app.get("/", include_in_schema=False)
-    async def root_redirect():
-        return RedirectResponse(
-            url=settings.whatsapp_chat_url,
-            status_code=status.HTTP_307_TEMPORARY_REDIRECT
-        )
+    async def root_status():
+        return {
+            "service": settings.PROJECT_NAME,
+            "version": settings.VERSION,
+            "status": "ok",
+            "docs": f"{settings.API_V1_STR}/docs",
+        }
 
     # Health check
     @app.get("/health", tags=["Health"])
