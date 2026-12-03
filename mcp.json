@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "google-cloud-data": {
+      "command": "python3",
+      "args": ["-m", "google.cloud.data_agent_kit"],
+      "env": {
+        "GCP_PROJECT": "speaksphere",
+        "BIGQUERY_DATASET": "speaksphere_analytics",
+        "FIRESTORE_DATABASE": "(default)"
+      }
+    }
+  }
+}
