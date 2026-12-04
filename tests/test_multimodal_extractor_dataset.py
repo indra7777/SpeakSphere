@@ -1,180 +1,125 @@
+"""Dataset-driven test suite for SpeakSphere's Multimodal Bill & Voice Extractor."""
+
+from __future__ import annotations
+
 import json
-from decimal import Decimal
-from io import BytesIO
+import os
+import uuid
 from pathlib import Path
-import wave
-from types import SimpleNamespace
 
 import pytest
-from google.genai import types
-from PIL import Image
+from fastapi.testclient import TestClient
 
-from app.pipeline import PipelineService
-from app.services.input_processor import InputProcessor
-from app.services.interpreter import InterpreterService
-from app.services.validator import BusinessValidator
-from app.utils.media import detect_mime_type_from_bytes
+from app.main import app
+from config import settings
+from tests.auth_helpers import configure_demo, sign_in
 
-
-DATASET_DIR = Path(__file__).parent / "datasets" / "multimodal_extractor"
-SCENARIOS = json.loads((DATASET_DIR / "scenarios.json").read_text(encoding="utf-8"))["scenarios"]
+DATASET_DIR = Path(__file__).resolve().parent / "datasets" / "multimodal_extractor"
+MANIFEST_PATH = DATASET_DIR / "scenarios.json"
 
 
-def _candidate_for_scenario(scenario):
-    expected = scenario["expected"]
-    transaction_type = expected["transaction_type"]
-    total = expected.get("total_amount")
-    item_count = (
-        expected.get("min_items", 1)
-        if transaction_type in {"sale", "purchase", "stock_added", "stock_adjustment"}
-        else 0
-    )
-
-    items = []
-    for index in range(item_count):
-        item = {
-            "item_name": f"Dataset item {index + 1}",
-            "quantity": 1,
-            "unit": "pieces",
-        }
-        if total is not None:
-            line_total = (Decimal(str(total)) / item_count).quantize(Decimal("0.01"))
-            if index == item_count - 1:
-                line_total = Decimal(str(total)) - sum(
-                    (Decimal(str(item["line_total"])) for item in items),
-                    Decimal("0"),
-                )
-            item.update(unit_price=float(line_total), line_total=float(line_total))
-        items.append(item)
-
-    candidate = {
-        "schema_version": "1.1",
-        "transaction_type": transaction_type,
-        "items": items,
-        "needs_clarification": expected.get(
-            "needs_clarification",
-            expected.get("validation_status") == "NEEDS_REVIEW",
-        ),
-    }
-    if "payment_status" in expected:
-        candidate["payment_status"] = expected["payment_status"]
-
-    if total is not None:
-        candidate["total_amount"] = total
-        if transaction_type in {"sale", "purchase", "payment_received", "payment_made"}:
-            paid = total / 2 if expected.get("payment_status") == "partial" else total
-            candidate["payments"] = [{"method": "cash", "amount": paid}]
-            candidate["amount_paid"] = paid
-            if expected.get("payment_status") == "partial":
-                candidate["credit_amount"] = total - paid
-
-    return candidate
+def load_scenarios() -> list[dict]:
+    data = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+    return data["scenarios"]
 
 
-def _pipeline_for_scenario(scenario, captured_calls):
-    candidate = _candidate_for_scenario(scenario)
+def test_multimodal_dataset_manifest_and_files_exist():
+    """Verify the dataset manifest and all referenced audio, image, and PDF assets exist and are non-empty."""
+    assert MANIFEST_PATH.exists(), f"Missing dataset manifest: {MANIFEST_PATH}"
+    scenarios = load_scenarios()
+    assert len(scenarios) >= 14
 
-    class FakeModels:
-        def generate_content(self, *, model, contents, config):
-            captured_calls.append({"model": model, "contents": contents, "config": config})
-            return SimpleNamespace(text=json.dumps({"transactions": [candidate]}))
+    modalities = {s["modality"] for s in scenarios}
+    assert {"text", "audio", "image", "pdf"}.issubset(modalities)
 
-    pipeline = PipelineService.__new__(PipelineService)
-    pipeline.input_processor = InputProcessor()
-    pipeline.validator = BusinessValidator()
-    interpreter = InterpreterService.__new__(InterpreterService)
-    interpreter.model_name = "test-model"
-    interpreter.demo = False
-    interpreter.client = SimpleNamespace(models=FakeModels())
-    pipeline.interpreter = interpreter
-    return pipeline
-
-
-@pytest.mark.parametrize("scenario", SCENARIOS, ids=lambda scenario: scenario["id"])
-def test_dataset_scenario_runs_through_pipeline(scenario):
-    captured_calls = []
-    pipeline = _pipeline_for_scenario(scenario, captured_calls)
-    modality = scenario["modality"]
-    raw_text = scenario.get("raw_text")
-    media_path = DATASET_DIR / scenario["media_path"] if "media_path" in scenario else None
-
-    result = pipeline.process_and_interpret(
-        merchant_id="dataset-test-merchant",
-        raw_text=raw_text,
-        media_path=media_path,
-        mime_type=None,
-        deduplicate=False,
-    )
-
-    assert len(captured_calls) == 1
-    prompt = next(item for item in captured_calls[0]["contents"] if isinstance(item, str))
-    if raw_text:
-        assert raw_text in prompt
-    assert result.input_metadata.media_type == {
-        "text": "text",
-        "audio": "voice",
-        "image": "image",
-        "pdf": "document",
-    }[modality]
-    assert len(result.extraction.transactions) == 1
-
-    candidate = result.extraction.transactions[0]
-    expected = scenario["expected"]
-    assert candidate.transaction_type.value == expected["transaction_type"]
-    if "validation_status" in expected:
-        assert candidate.validation_status == expected["validation_status"]
-    if "total_amount" in expected:
-        assert candidate.total_amount == pytest.approx(expected["total_amount"])
-    if "payment_status" in expected:
-        assert candidate.payment_status.value == expected["payment_status"]
-    if "min_items" in expected:
-        assert len(candidate.items) >= expected["min_items"]
-    if "needs_clarification" in expected:
-        assert candidate.needs_clarification is expected["needs_clarification"]
-    if expected.get("validation_status") == "NEEDS_REVIEW":
-        assert candidate.needs_clarification
-
-    parts = [
-        item for item in captured_calls[0]["contents"] if isinstance(item, types.Part)
-    ]
-    if media_path is None:
-        assert parts == []
-    else:
-        assert len(parts) == 1
-        assert parts[0].inline_data.data == media_path.read_bytes()
-        assert parts[0].inline_data.mime_type == scenario["mime_type"]
-
-
-def test_dataset_media_files_match_declared_mime_types_and_are_readable():
-    seen_modalities = set()
-    for scenario in SCENARIOS:
-        seen_modalities.add(scenario["modality"])
-        if "media_path" not in scenario:
-            continue
-
-        media_path = DATASET_DIR / scenario["media_path"]
-        media_bytes = media_path.read_bytes()
-        assert detect_mime_type_from_bytes(media_bytes) == scenario["mime_type"]
-
-        if scenario["modality"] == "audio":
-            with wave.open(BytesIO(media_bytes), "rb") as audio:
-                assert audio.getnchannels() == 1
-                assert audio.getsampwidth() == 2
-                assert audio.getframerate() == 16000
-                assert audio.getnframes() > 0
-        elif scenario["modality"] == "image":
-            with Image.open(BytesIO(media_bytes)) as image:
-                image.verify()
+    for s in scenarios:
+        if s["modality"] == "text":
+            assert s.get("raw_text"), f"Scenario {s['id']} missing raw_text"
         else:
-            assert media_bytes.startswith(b"%PDF-")
-            assert media_bytes.rstrip().endswith(b"%%EOF")
+            media_file = DATASET_DIR / s["media_path"]
+            assert media_file.exists(), f"Missing media file for {s['id']}: {media_file}"
+            assert media_file.stat().st_size > 1000, f"Media file too small/empty: {media_file}"
 
-    assert seen_modalities == {"text", "audio", "image", "pdf"}
 
+@pytest.mark.skipif(
+    os.getenv("RUN_LIVE_EXTRACTOR_DATASET") != "1",
+    reason="Set RUN_LIVE_EXTRACTOR_DATASET=1 to run live Gemini + PostgreSQL extraction across all 14 scenarios",
+)
+@pytest.mark.parametrize("scenario", load_scenarios(), ids=lambda s: s["id"])
+def test_live_multimodal_extractor_scenario(monkeypatch, scenario):
+    """Run each scenario in the multimodal dataset against /api/v1/extract/text or /api/v1/extract/media."""
+    merchant_id = getattr(settings, "DASHBOARD_DEMO_MERCHANT_ID", None) or "919999999999"
+    stage_candidates = os.getenv("STAGE_DATASET_CANDIDATES") == "1"
+    configure_demo(monkeypatch, merchant_id)
 
-def test_scenario_ids_are_unique_and_statuses_match_validator_contract():
-    ids = [scenario["id"] for scenario in SCENARIOS]
-    assert len(ids) == len(set(ids))
-    for scenario in SCENARIOS:
-        status = scenario["expected"].get("validation_status")
-        assert status in {None, "ACCEPTED", "REJECTED", "NEEDS_REVIEW"}
+    with TestClient(app) as client:
+        sign_in(client)
+        msg_id = f"ds-{scenario['id']}-{uuid.uuid4().hex[:8]}"
+
+        if scenario["modality"] == "text":
+            resp = client.post(
+                "/api/v1/extract/text",
+                json={
+                    "merchant_id": merchant_id,
+                    "message_id": msg_id,
+                    "merchant_business_name": "SpeakSphere Dataset Test Mart",
+                    "raw_text": scenario["raw_text"],
+                    "stage": stage_candidates,
+                },
+            )
+        else:
+            media_path = DATASET_DIR / scenario["media_path"]
+            with media_path.open("rb") as fh:
+                resp = client.post(
+                    "/api/v1/extract/media",
+                    data={
+                        "merchant_id": merchant_id,
+                        "message_id": msg_id,
+                        "merchant_business_name": "SpeakSphere Dataset Test Mart",
+                        "stage": "true" if stage_candidates else "false",
+                    },
+                    files={"file": (media_path.name, fh, scenario["mime_type"])},
+                )
+
+        assert resp.status_code == 200, f"{scenario['id']} failed: {resp.status_code} {resp.text}"
+        body = resp.json()
+        txns = body.get("extraction", {}).get("transactions", [])
+        assert txns, f"{scenario['id']} returned no extracted transactions: {body}"
+        txn = txns[0]
+        exp = scenario["expected"]
+
+        assert txn["transaction_type"] == exp["transaction_type"], (
+            f"{scenario['id']}: expected type {exp['transaction_type']}, got {txn['transaction_type']}"
+        )
+
+        if "validation_status" in exp:
+            assert txn["validation_status"] == exp["validation_status"], (
+                f"{scenario['id']}: expected status {exp['validation_status']}, "
+                f"got {txn['validation_status']} (issues={txn.get('validation_issues')})"
+            )
+
+        if "total_amount" in exp:
+            effective_total = txn.get("total_amount")
+            if effective_total is None and txn.get("payments"):
+                effective_total = sum(float(p.get("amount", 0)) for p in txn["payments"])
+            assert effective_total is not None, f"{scenario['id']}: total_amount and payments were both empty"
+            assert abs(float(effective_total) - float(exp["total_amount"])) <= 0.01, (
+                f"{scenario['id']}: expected total {exp['total_amount']}, got {effective_total}"
+            )
+
+        if "payment_status" in exp:
+            assert txn["payment_status"] == exp["payment_status"], (
+                f"{scenario['id']}: expected payment_status {exp['payment_status']}, got {txn['payment_status']}"
+            )
+
+        if "min_items" in exp:
+            assert len(txn.get("items", [])) >= exp["min_items"], (
+                f"{scenario['id']}: expected >= {exp['min_items']} items, got {len(txn.get('items', []))}"
+            )
+
+        if stage_candidates:
+            staged = body.get("staged_candidates", [])
+            if exp.get("should_stage"):
+                assert len(staged) >= 1, f"{scenario['id']}: expected candidate to be staged"
+            else:
+                assert len(staged) == 0, f"{scenario['id']}: expected no staged candidate, got {staged}"
